@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence } from "motion/react";
 import { client } from "../../sanity/lib/client";
 import { BODY_PREVIEW_BY_SLUG } from "../../sanity/lib/queries";
 import DiscoveryBar from "./DiscoveryBar";
 import PostCard from "./PostCard";
 import PreviewModal from "./PreviewModal";
 import ShareModal from "./ShareModal";
+import Reveal from "../shed/Reveal";
+import { Btn, TitlePill } from "../shed/ui";
+import { upTR } from "../shed/nav";
+import s from "./MDBlog.module.css";
 
 /* ====== Types & constants ====== */
 export type Post = {
@@ -17,9 +20,10 @@ export type Post = {
   publishedAt?: string;
   description?: string;
   mainImage?: { asset?: { url?: string }; alt?: string };
-  author?: { name?: string; image?: { asset?: { url?: string } } };
+  author?: { name?: string; slug?: string; image?: { asset?: { url?: string } } };
   categories?: { title: string }[];
   tags?: string[];
+  language?: string;
 };
 
 const PAGE_SIZE = 24;
@@ -34,53 +38,75 @@ const clampBodyPreview = (text: string) => {
 const monthTR = (d: Date) =>
   d.toLocaleDateString("tr-TR", { year: "numeric", month: "long" });
 
-function buildGroqParts(opts: {
-  category: string;
-  tags: string[];
-  q: string;
-  cursor?: string | null;
-  sort: "new" | "old";
-}) {
-  const base = `_type == "post" && defined(publishedAt)`;
-  const cat = opts.category !== "Hepsi" ? `&& $cat in categories[]->title` : ``;
-  const tg =
-    opts.tags.length > 0
-      ? `&& length((array::compact(coalesce(tags[]->title, tags)))[@ in $tags]) > 0`
-      : ``;
-  const search =
-    opts.q.length > 0
-      ? `&& (title match $q || description match $q || author->name match $q)`
-      : ``;
-  const cursorPart =
-    opts.cursor && opts.sort === "new"
-      ? `&& publishedAt < $cursor`
-      : opts.cursor && opts.sort === "old"
-        ? `&& publishedAt > $cursor`
-        : ``;
-  const order = opts.sort === "new" ? "desc" : "asc";
-  return { base, cat, tg, search, cursorPart, order };
-}
+const PROJECTION = `{
+  _id,
+  title,
+  slug,
+  publishedAt,
+  description,
+  mainImage{ asset->{ url }, alt },
+  author->{ name, "slug": slug.current, image{ asset->{ url } } },
+  language,
+  categories[]->{ title },
+  tags
+}`;
 
-function buildParams(opts: {
-  category: string;
-  tags: string[];
-  q: string;
-  cursor?: string | null;
-}) {
+/** "mucidi kadın" -> ["mucidi*", "kadın*"] (prefix match on every word) */
+const searchTerms = (q: string) =>
+  q
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/[*"\\]/g, ""))
+    .filter((w) => w.length > 0)
+    .slice(0, 8)
+    .map((w) => `${w}*`);
+
+type Filters = { category: string; tags: string[]; q: string; sort: "new" | "old" };
+
+/**
+ * One query returns a page of posts plus the total count.
+ * - search looks at title, description, author and the body text, title hits rank first
+ * - offset paging with an _id tie-breaker never skips posts that share a timestamp
+ */
+function buildQuery(f: Filters, start: number) {
+  const terms = searchTerms(f.q);
+  const conds = [`_type == "post" && defined(publishedAt)`];
+  if (f.category !== "Hepsi") conds.push(`$cat in categories[]->title`);
+  if (f.tags.length) conds.push(`count(tags[@ in $tags]) > 0`);
+  if (terms.length) conds.push(`[title, description, author->name, pt::text(body)] match $terms`);
+  const filter = conds.join(" && ");
+  const dir = f.sort === "new" ? "desc" : "asc";
+  const ordered = terms.length
+    ? `*[${filter}] | score(boost(title match $terms, 5), boost(description match $terms, 3), pt::text(body) match $terms) | order(_score desc, publishedAt ${dir}, _id ${dir})`
+    : `*[${filter}] | order(publishedAt ${dir}, _id ${dir})`;
+  const query = `{ "items": ${ordered}[${start}...${start + PAGE_SIZE}]${PROJECTION}, "total": count(*[${filter}]) }`;
   const params: Record<string, any> = {};
-  if (opts.category !== "Hepsi") params.cat = opts.category;
-  if (opts.tags.length > 0) params.tags = opts.tags;
-  if (opts.q.length > 0) params.q = `*${opts.q}*`; // only add if present
-  if (opts.cursor) params.cursor = opts.cursor;
-  return params;
+  if (f.category !== "Hepsi") params.cat = f.category;
+  if (f.tags.length) params.tags = f.tags;
+  if (terms.length) params.terms = terms;
+  return { query, params };
 }
 
 /* ====== Component ====== */
-export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
+export default function MDBlogView({
+  posts: initialPosts = [] as Post[],
+  total: initialTotal = null,
+}: {
+  posts?: Post[];
+  total?: number | null;
+}) {
   // data + paging
   const [posts, setPosts] = useState<Post[]>(initialPosts);
-  const [hasMore, setHasMore] = useState(initialPosts.length === PAGE_SIZE);
+  const [total, setTotal] = useState<number | null>(initialTotal);
+  const [hasMore, setHasMore] = useState(
+    initialTotal != null ? initialPosts.length < initialTotal : initialPosts.length === PAGE_SIZE
+  );
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  // every new filter/search bumps the generation; late responses from older ones are dropped
+  const generation = useRef(0);
+  const [retry, setRetry] = useState(0);
+  const firstRun = useRef(true);
 
   // filters/search/sort
   const [selectedCategory, setSelectedCategory] = useState<string>("Hepsi");
@@ -103,6 +129,8 @@ export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
   const [sharePost, setSharePost] = useState<Post | null>(null);
   const [shareImg, setShareImg] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string>("");
+  // when share is opened from the preview, return to it on close
+  const returnToPreview = useRef(false);
 
   // --- Categories: fetch ALL from Sanity so they’re always visible ---
   const [allCategories, setAllCategories] = useState<string[]>([]);
@@ -134,11 +162,14 @@ export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
     [allCategories, categoriesFromPosts]
   );
 
-  const tags = useMemo(() => {
-    const set = new Set<string>();
-    posts.forEach((p) => p.tags?.forEach((t) => t && set.add(t)));
-    return Array.from(set);
-  }, [posts]);
+  const [allTags, setAllTags] = useState<string[]>([]);
+  useEffect(() => {
+    client
+      .fetch<string[]>(`array::unique(*[_type == "post" && defined(tags)].tags[])`)
+      .then((t) => setAllTags((t || []).filter(Boolean).sort((a, b) => a.localeCompare(b, "tr"))))
+      .catch(() => {});
+  }, []);
+  const tags = allTags;
 
   // debounce search
   useEffect(() => {
@@ -161,100 +192,70 @@ export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
     );
     io.observe(sentinelRef.current);
     return () => io.disconnect();
-  }, [hasMore, loadingMore]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMore, loadingMore, posts.length]);
 
-  // GROQ fetch: next page
+  const filters: Filters = { category: selectedCategory, tags: selectedTags, q: debouncedQ, sort };
+
+  // next page (infinite scroll)
   const fetchMore = async () => {
+    const gen = generation.current;
+    setLoadingMore(true);
     try {
-      setLoadingMore(true);
-      const last = posts[posts.length - 1];
-      const cursor = last?.publishedAt || null;
-
-      const parts = buildGroqParts({
-        category: selectedCategory,
-        tags: selectedTags,
-        q: debouncedQ,
-        cursor,
-        sort,
+      const { query, params } = buildQuery(filters, posts.length);
+      const res: { items: Post[]; total: number } = await client.fetch(query, params);
+      if (gen !== generation.current) return; // filters changed meanwhile
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p._id));
+        return [...prev, ...(res.items || []).filter((p) => !seen.has(p._id))];
       });
-
-      const groq = `
-        *[${parts.base} ${parts.cat} ${parts.tg} ${parts.search} ${parts.cursorPart}]
-          | order(publishedAt ${parts.order})[0...${PAGE_SIZE}]{
-          _id,
-          title,
-          slug,
-          publishedAt,
-          description,
-          mainImage{ asset->{ url }, alt },
-          author->{ name, image{ asset->{ url } } },
-          categories[]->{ title },
-          "tags": coalesce(tags[]->title, tags)
-        }
-      `;
-
-      const params = buildParams({
-        category: selectedCategory,
-        tags: selectedTags,
-        q: debouncedQ,
-        cursor,
-      });
-
-      const more: Post[] = await client.fetch(groq, params);
-      setPosts((prev) => (cursor ? [...prev, ...more] : more));
-      setHasMore(more.length === PAGE_SIZE);
+      setTotal(res.total);
+      setHasMore(posts.length + (res.items?.length || 0) < res.total);
+      setLoadError(false);
     } catch (e) {
       console.error("fetchMore error", e);
-      setHasMore(false);
+      if (gen === generation.current) {
+        setHasMore(false);
+        setLoadError(true);
+      }
     } finally {
-      setLoadingMore(false);
+      if (gen === generation.current) setLoadingMore(false);
     }
   };
 
-  // Reset list when filters/search/sort change — fetch first page
+  // first page whenever filters/search/sort change
   useEffect(() => {
+    const isDefault =
+      selectedCategory === "Hepsi" && selectedTags.length === 0 && !debouncedQ && sort === "new";
+    // the server already rendered the default first page: don't fetch it again on load
+    if (firstRun.current) {
+      firstRun.current = false;
+      if (isDefault && initialPosts.length) return;
+    }
+    const gen = ++generation.current;
+    setLoadingMore(true);
+    setLoadError(false);
     (async () => {
-      setLoadingMore(true);
-      setHasMore(true);
       try {
-        const parts = buildGroqParts({
-          category: selectedCategory,
-          tags: selectedTags,
-          q: debouncedQ,
-          sort,
-        });
-
-        const groq = `
-          *[${parts.base} ${parts.cat} ${parts.tg} ${parts.search}]
-            | order(publishedAt ${parts.order})[0...${PAGE_SIZE}]{
-            _id,
-            title,
-            slug,
-            publishedAt,
-            description,
-            mainImage{ asset->{ url }, alt },
-            author->{ name, image{ asset->{ url } } },
-            categories[]->{ title },
-            "tags": coalesce(tags[]->title, tags)
-          }
-        `;
-
-        const params = buildParams({
-          category: selectedCategory,
-          tags: selectedTags,
-          q: debouncedQ,
-        });
-
-        const first: Post[] = await client.fetch(groq, params);
-        setPosts(first);
-        setHasMore(first.length === PAGE_SIZE);
+        const { query, params } = buildQuery(filters, 0);
+        const res: { items: Post[]; total: number } = await client.fetch(query, params);
+        if (gen !== generation.current) return;
+        setPosts(res.items || []);
+        setTotal(res.total);
+        setHasMore((res.items?.length || 0) < res.total);
       } catch (e) {
         console.error("reset fetch error", e);
+        if (gen === generation.current) {
+          setPosts([]);
+          setHasMore(false);
+          setLoadError(true);
+        }
       } finally {
-        setLoadingMore(false);
+        if (gen === generation.current) setLoadingMore(false);
       }
     })();
-  }, [selectedCategory, selectedTags.join(","), debouncedQ, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCategory, selectedTags.join(","), debouncedQ, sort, retry]);
 
   // preview helpers
   const fetchBodyPreview = async (slug: string) => {
@@ -281,18 +282,14 @@ export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
     setBodyError("");
     setOpen(true);
     if (slug) void fetchBodyPreview(slug);
-    document.body.style.overflow = "hidden";
+    // scroll lock is handled by the shed Modal
   };
 
   const closePreview = () => {
+    // keep `selected` until the next open so the modal can animate out
     setOpen(false);
-    setSelected(null);
     setSelectedSlug(null);
-    setSelectedImg(null);
-    setBodyPreview("");
-    setBodyError("");
     setLoadingBody(false);
-    document.body.style.overflow = "";
   };
 
   // share helpers
@@ -306,24 +303,36 @@ export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
     setSharePost(p);
     setShareImg(p.mainImage?.asset?.url ?? "/logoBig.webp");
     setShareUrl(url);
+    // one shed modal at a time: the preview leaves upwards, share slides in
+    returnToPreview.current = open;
+    if (open) setOpen(false);
     setShareOpen(true);
   };
 
   const closeShare = () => {
+    // keep sharePost so the modal can animate out
     setShareOpen(false);
-    setSharePost(null);
-    setShareImg(null);
-    setShareUrl("");
+    if (returnToPreview.current && selected) setOpen(true);
+    returnToPreview.current = false;
   };
+
+  const resetFilters = () => {
+    setSelectedCategory("Hepsi");
+    setSelectedTags([]);
+    setQuery("");
+    setDebouncedQ("");
+    setSort("new");
+  };
+  const filtered =
+    selectedCategory !== "Hepsi" || selectedTags.length > 0 || !!debouncedQ || sort !== "new";
 
   // month divider helper
   const monthOf = (p?: Post) =>
     p?.publishedAt ? monthTR(new Date(p.publishedAt)) : "";
 
-  return (
-    <div className="mx-auto max-w-6xl p-6">
-      <h1 className="mb-4 text-3xl font-bold">MDBlog</h1>
 
+  return (
+    <div className={s.listWrap}>
       <DiscoveryBar
         query={query}
         setQuery={setQuery}
@@ -335,75 +344,106 @@ export default function MDBlogView({ posts: initialPosts = [] as Post[] }) {
         tags={tags}
         selectedTags={selectedTags}
         setSelectedTags={setSelectedTags}
+        total={total}
+        loading={loadingMore}
+        searching={!!debouncedQ}
+        filtered={filtered}
+        onReset={resetFilters}
       />
 
       {/* Grid with month dividers */}
-      {posts.length === 0 ? (
-        <p className="mt-10 text-center text-gray-500">İçerik bulunamadı.</p>
-      ) : (
-        <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((post, i) => {
+      <div className={`md-grid ${s.list}`}>
+        {posts.length === 0 ? (
+          loadingMore ? null : (
+            <div className={s.status}>
+              <p className="t-p3">
+                {loadError
+                  ? "Yazılar şu an yüklenemedi."
+                  : debouncedQ
+                    ? `“${debouncedQ}” için sonuç bulunamadı.`
+                    : "İçerik bulunamadı."}
+              </p>
+              <div style={{ marginTop: "1.25em" }}>
+                {loadError ? (
+                  <Btn small onClick={() => setRetry((r) => r + 1)}>Tekrar dene</Btn>
+                ) : (
+                  <Btn small onClick={resetFilters}>
+                    Filtreleri Temizle
+                  </Btn>
+                )}
+              </div>
+            </div>
+          )
+        ) : (
+          posts.map((post, i) => {
             const prev = posts[i - 1];
             const thisMonth = monthOf(post);
             const prevMonth = monthOf(prev);
-            const showDivider = thisMonth && thisMonth !== prevMonth;
+            const showDivider = !debouncedQ && !!thisMonth && thisMonth !== prevMonth;
+            const delay = (i % 3) * 0.08;
 
+            // Month divider: a hairline runs across the top of every cell
+            // (a continuous timeline), the first post of a month carries the
+            // month pill. Keeps the 3-up grid dense when months are short.
             return (
-              <React.Fragment key={post._id}>
-                {showDivider && <MonthDivider label={thisMonth} />}
-                <PostCard post={post} onOpen={openPreview} />
-              </React.Fragment>
+              <Reveal key={post._id} className={s.cell} threshold={0.1}>
+                <MonthDivider label={showDivider ? thisMonth : ""} delay={delay} />
+                <PostCard
+                  post={post}
+                  onOpen={openPreview}
+                  className="anim-line"
+                  style={{ transitionDelay: `${delay + 0.05}s` }}
+                />
+              </Reveal>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+
+        {loadingMore && (
+          <p className={`t-pill-m ${s.status}`} style={{ opacity: 0.6 }}>
+            YÜKLENİYOR…
+          </p>
+        )}
+      </div>
 
       {/* infinite scroll sentinel */}
-      <div ref={sentinelRef} className="mt-10 h-10 w-full" />
-      {loadingMore && (
-        <p className="mt-2 text-center text-sm text-gray-500">Yükleniyor…</p>
-      )}
+      <div ref={sentinelRef} className={s.sentinel} aria-hidden />
 
-      {/* preview */}
-      <AnimatePresence>
-        {open && selected && (
-          <PreviewModal
-            open={open}
-            selected={selected}
-            selectedImg={selectedImg}
-            loadingBody={loadingBody}
-            bodyError={bodyError}
-            bodyPreview={bodyPreview}
-            onClose={closePreview}
-            onShare={() => openShare(selected)}
-          />
-        )}
-      </AnimatePresence>
+      {/* preview (shed modal) */}
+      <PreviewModal
+        open={open}
+        selected={selected}
+        selectedImg={selectedImg}
+        loadingBody={loadingBody}
+        bodyError={bodyError}
+        bodyPreview={bodyPreview}
+        onClose={closePreview}
+        onShare={() => openShare(selected)}
+      />
 
       {/* share */}
-      <AnimatePresence>
-        {shareOpen && sharePost && (
-          <ShareModal
-            open={shareOpen}
-            post={sharePost}
-            imgUrl={shareImg || "/logoBig.webp"}
-            permalink={shareUrl}
-            onClose={closeShare}
-          />
-        )}
-      </AnimatePresence>
+      {sharePost && (
+        <ShareModal
+          open={shareOpen}
+          post={sharePost}
+          imgUrl={shareImg || "/logoBig.webp"}
+          permalink={shareUrl}
+          onClose={closeShare}
+        />
+      )}
     </div>
   );
 }
 
-function MonthDivider({ label }: { label: string }) {
+function MonthDivider({ label, delay = 0 }: { label: string; delay?: number }) {
   return (
-    <div className="col-span-full mt-2 flex items-center gap-3">
-      <hr className="h-px w-full border-gray-200" />
-      <div className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-        {label}
-      </div>
-      <hr className="h-px w-full border-gray-200" />
+    <div className={s.divider} role={label ? "separator" : undefined} aria-label={label || undefined}>
+      {label ? (
+        <TitlePill size="m" className="anim-line" style={{ transitionDelay: `${delay}s` }}>
+          {upTR(label)}
+        </TitlePill>
+      ) : null}
+      <span className={s.dividerRule} style={{ transitionDelay: `${delay}s` }} aria-hidden />
     </div>
   );
 }

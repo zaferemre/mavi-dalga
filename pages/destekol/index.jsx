@@ -1,32 +1,20 @@
-import { useState, useEffect } from "react";
-import { createClient } from "@sanity/client";
-import { PortableText } from "@portabletext/react";
-import Header from "../../components/Header";
-import Hero from "../../components/Hero";
-import Footer from "../../components/Footer";
-import BlogPreview from "../../components/BlogPreview";
-import FeatureSec from "../../components/FeatureSec";
-import CTA from "../../components/CTA";
-import Bento from "../../components/Bento";
-import Content from "../../components/Content";
+import Layout from "../../components/shed/Layout";
 import DestekOl from "../../components/DestekOlMain";
-import Wave from "react-wavify";
 
-export default function Home() {
+export default function DestekOlPage() {
   return (
-    <div>
-      <Header />
-      {/* Wave Background */}
-      <div className="relative">
-        <Wave
-          fill="#fe5200"
-          paused={false}
-          options={{ height: 20, amplitude: 20, speed: 0.2, points: 4 }}
-          style={{ width: "100%", height: "10rem" }}
-        />
-      </div>
+    <Layout
+      title="Destek Ol"
+      theme="blue"
+      header={{ pill: "BAĞIŞ" }}
+      seo={{
+        description:
+          "Mavi Dalga kâr amacı gütmeyen bağımsız bir öğrenci dergisi. Bağışınızla yeni sayıların çıkmasına destek olun.",
+        image: "/dalgaMain.jpg",
+      }}
+      footerLink={{ label: "Katkı Yap", href: "/katkiyap", image: "/orangeLady.jpg" }}
+    >
       <DestekOl />
-      <Footer />
-    </div>
+    </Layout>
   );
 }

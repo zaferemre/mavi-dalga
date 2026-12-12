@@ -1,7 +1,6 @@
 import React from "react";
-import Header from "../../components/Header";
-import Footer from "../../components/Footer";
-import Wave from "react-wavify";
+import Layout from "../../components/shed/Layout";
+import BaseHero from "../../components/shed/BaseHero";
 import MDBlogView from "../../components/mdblog/MDBlogView";
 import { client } from "../../sanity/lib/client";
 
@@ -21,9 +20,12 @@ const PAGE_SIZE = 24;
 
 export async function getStaticProps() {
   try {
+    const total: number = await client
+      .fetch(`count(*[_type == "post" && defined(publishedAt)])`)
+      .catch(() => null);
     const posts: Post[] = await client.fetch(`
       *[_type == "post" && defined(publishedAt)]
-        | order(publishedAt desc)[0...${PAGE_SIZE}]{
+        | order(publishedAt desc, _id desc)[0...${PAGE_SIZE}]{
         _id,
         title,
         slug,
@@ -35,40 +37,41 @@ export async function getStaticProps() {
         },
         author->{
           name,
+          "slug": slug.current,
           image{ asset->{ url } }
         },
+        language,
         categories[]->{ title },
-        "tags": coalesce(tags[]->title, tags)
+        tags
       }`);
 
     return {
-      props: { posts: Array.isArray(posts) ? posts : [] },
+      props: { posts: Array.isArray(posts) ? posts : [], total: typeof total === "number" ? total : null },
       revalidate: 60, // ISR
     };
   } catch (error) {
     console.error("Error fetching posts:", error);
-    return { props: { posts: [] }, revalidate: 60 };
+    return { props: { posts: [], total: null }, revalidate: 60 };
   }
 }
 
-export default function MDBlogPage({ posts }: { posts: Post[] }) {
+export default function MDBlogPage({ posts, total }: { posts: Post[]; total: number | null }) {
   return (
-    <div className="min-h-screen text-black relative">
-      <Header />
-
-      {/* Wave header keeps your vibe */}
-      <div className="relative">
-        <Wave
-          fill="#fe5200"
-          paused={false}
-          options={{ height: 20, amplitude: 20, speed: 0.2, points: 4 }}
-          style={{ width: "100%", height: "10rem" }}
-        />
-      </div>
-
-      <MDBlogView posts={posts} />
-
-      <Footer />
-    </div>
+    <Layout
+      title="MDBlog"
+      header={{ pill: "YAZILAR" }}
+      seo={{
+        description:
+          "Mavi Dalga'nın blogu: tıp öğrencilerinden bilim, edebiyat, sanat ve kültür üzerine yazılar. Her hafta yeni yazılarla arayı soğutmuyoruz.",
+        image: "/denizAna.jpg",
+      }}
+      footerLink={{ label: "Katkı Yap", href: "/katkiyap", image: "/orangeLady.jpg" }}
+    >
+      <BaseHero
+        title="MDBLOG"
+        subtitle="Her hafta yeni yazılarla arayı soğutmuyoruz."
+      />
+      <MDBlogView posts={posts as any} total={total} />
+    </Layout>
   );
 }

@@ -1,33 +1,24 @@
-"use client";
+import ListItem from "./shed/ListItem";
+import { upTR } from "./shed/nav";
 
-import { motion } from "motion/react";
-
-const TeamCard = ({ member }) => {
+/** Team member card in the shed work-grid style. */
+const TeamCard = ({ member, onClick, className = "", style }) => {
   const img = member?.image?.asset?.url || "/logoBig.webp";
-
+  const name = member?.name || "";
   return (
-    <motion.article
-      className="bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-sm"
-      whileHover={{ y: -4, boxShadow: "0 10px 30px rgba(0,0,0,0.12)" }}
-      transition={{ type: "spring", stiffness: 300, damping: 22 }}
-    >
-      {/* Shared image element */}
-      <motion.div
-        layoutId={`img-${member._id}`}
-        className="relative w-full aspect-[4/5]"
-      >
-        <img
-          src={img}
-          alt={member.name}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      </motion.div>
-
-      <div className="p-4">
-        <h3 className="text-lg font-semibold text-gray-900">{member.name}</h3>
-        <p className="text-sm text-gray-500">{member.role}</p>
-      </div>
-    </motion.article>
+    <ListItem
+      onClick={onClick}
+      image={img}
+      imageAlt={name}
+      tags={member?.role ? [upTR(member.role)] : undefined}
+      title={upTR(name)}
+      excerpt={member?.role}
+      cursor="TANIŞ"
+      aspect="4 / 5"
+      sizes="(min-width: 1024px) 33vw, 100vw"
+      className={className}
+      style={style}
+    />
   );
 };
 

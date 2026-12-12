@@ -1,48 +1,35 @@
-import React, { Suspense, lazy } from "react";
-import Header from "../../components/Header";
-import Footer from "../../components/Footer";
-import Wave from "react-wavify";
-import Hakkimizda from "./Hakkimizda";
+import Layout from "../../components/shed/Layout";
+import BaseHero from "../../components/shed/BaseHero";
+import Hakkimizda from "../../components/hakkimizda/Hakkimizda";
+import Ekibimiz from "../../components/hakkimizda/Ekibimiz";
+import s from "../../components/hakkimizda/Hakkimizda.module.css";
+import { getTeamMembers } from "../../sanity/lib/getTeam";
 
-// Lazy load the Server Component
-const Ekibimiz = lazy(() => import("./Ekibimiz"));
+export async function getStaticProps() {
+  const members = await getTeamMembers().catch(() => []);
+  return { props: { members: Array.isArray(members) ? members : [] }, revalidate: 60 };
+}
 
-const Home = () => {
+const HakkimizdaPage = ({ members = [] }) => {
   return (
-    <div className="min-h-screen text-black relative">
-      {/* Header */}
-      <div className="">
-        <Header />
-
-        {/* Wave Background */}
-        <div className="relative">
-          <Wave
-            fill="#fe5200"
-            paused={false}
-            options={{
-              height: 20,
-              amplitude: 20,
-              speed: 0.2,
-              points: 4,
-            }}
-            style={{
-              width: "100%",
-              height: "10rem",
-            }}
-          />
-        </div>
-
-        <Hakkimizda />
-
-        {/* Wrap Ekibimiz in Suspense */}
-        <Suspense fallback={<div>Loading...</div>}>
-          <Ekibimiz />
-        </Suspense>
-
-        <Footer />
-      </div>
-    </div>
+    <Layout
+      title="Hakkımızda"
+      header={{ pill: "BİZ KİMİZ" }}
+      seo={{
+        description:
+          "Mavi Dalga, izini sürebildiğimiz kadarıyla 1989'dan beri yayımlanan Marmara Üniversitesi Tıp Fakültesi dergisi. Hikayemiz ve ekibimiz.",
+      }}
+      footerLink={{ label: "Katkı Yap", href: "/katkiyap", image: "/orangeLady.jpg" }}
+    >
+      <BaseHero
+        title="Hakkımızda"
+        titleClass={`t-h3 ${s.heroTitle}`}
+        subtitle="1989’dan beri Marmara Üniversitesi Tıp Fakültesi’nin köklü dergisi. Kaçan ipin ucunu 2020’de yeniden yakaladık."
+      />
+      <Hakkimizda />
+      <Ekibimiz initialMembers={members} />
+    </Layout>
   );
 };
 
-export default Home;
+export default HakkimizdaPage;

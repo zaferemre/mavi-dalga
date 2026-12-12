@@ -1,32 +1,19 @@
-import { useState, useEffect } from "react";
-import { createClient } from "@sanity/client";
-import { PortableText } from "@portabletext/react";
-import Header from "../../components/Header";
-import Hero from "../../components/Hero";
-import Footer from "../../components/Footer";
-import BlogPreview from "../../components/BlogPreview";
-import FeatureSec from "../../components/FeatureSec";
-import CTA from "../../components/CTA";
-import Bento from "../../components/Bento";
-import Content from "../../components/Content";
-import Wave from "react-wavify";
+import Layout from "../../components/shed/Layout";
 import YayinIlkelerimizMain from "../../components/YayinIlkelerimiz";
 
-export default function Home() {
+export default function YayinIlkelerimizPage() {
   return (
-    <div>
-      <Header />
-      {/* Wave Background */}
-      <div className="relative">
-        <Wave
-          fill="#fe5200"
-          paused={false}
-          options={{ height: 20, amplitude: 20, speed: 0.2, points: 4 }}
-          style={{ width: "100%", height: "10rem" }}
-        />
-      </div>
+    <Layout
+      title="Yayın İlkelerimiz"
+      seo={{
+        description:
+          "Mavi Dalga dergisinin 01.04.2021'de kabul ettiği yayın ilkeleri: genel, etik ve yasal ilkeler, editoryal kurallar, yazım kuralları ve dijital medya.",
+      }}
+      theme="blue"
+      header={{ pill: "YAYIN İLKELERİ" }}
+      footerLink={{ label: "Katkı Yap", href: "/katkiyap", image: "/orangeLady.jpg" }}
+    >
       <YayinIlkelerimizMain />
-      <Footer />
-    </div>
+    </Layout>
   );
 }

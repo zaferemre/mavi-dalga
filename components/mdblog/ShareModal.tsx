@@ -1,19 +1,14 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import {
-  FiDownload,
-  FiLink,
-  FiShare2,
-  FiX,
-  FiImage,
-  FiChevronLeft,
-  FiChevronRight,
-} from "react-icons/fi";
+import Modal from "../shed/Modal";
+import { ArrowIcon, Btn } from "../shed/ui";
+import { upTR } from "../shed/nav";
 import type { Post } from "./MDBlogView";
+import st from "./MDBlog.module.css";
 
-const spring = { type: "spring", stiffness: 360, damping: 32 };
+/* NOTE: the poster renderer below (Chronica Pro + palettes) is the exported
+   story image, not site UI — it is intentionally left unchanged. */
 
 type PosterVariant =
   | "story-dark"
@@ -294,6 +289,16 @@ async function drawPosterVariant({
 }
 
 /* ===== Component ===== */
+const VARIANT_TR: Record<PosterVariant, string> = {
+  "story-dark": "Koyu",
+  "story-light": "Açık",
+  "story-royal": "Mor",
+  "story-orange": "Turuncu",
+  "story-maroon": "Bordo",
+  "story-navy": "Lacivert",
+  "story-ice": "Buz",
+};
+
 export default function ShareModal({
   open,
   post,
@@ -313,6 +318,7 @@ export default function ShareModal({
 }) {
   const [busy, setBusy] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [status, setStatus] = useState("");
   const [images, setImages] = useState<Record<PosterVariant, string>>(
     Object.fromEntries(VARIANTS.map((v) => [v, ""])) as any
   );
@@ -333,6 +339,7 @@ export default function ShareModal({
   useEffect(() => {
     let mounted = true;
     if (!open) return;
+    setStatus("");
     (async () => {
       setBusy(true);
       const results = await Promise.all(
@@ -349,9 +356,11 @@ export default function ShareModal({
         )
       );
       if (mounted) {
-        const next = { ...images };
-        VARIANTS.forEach((v, i) => (next[v] = results[i]));
-        setImages(next);
+        setImages((prev) => {
+          const next = { ...prev };
+          VARIANTS.forEach((v, i) => (next[v] = results[i]));
+          return next;
+        });
         setBusy(false);
       }
     })();
@@ -360,208 +369,166 @@ export default function ShareModal({
     };
   }, [open, imgUrl, title, author, description, brand, logoUrl]);
 
+  // auto-clear inline status text
+  useEffect(() => {
+    if (!status) return;
+    const t = window.setTimeout(() => setStatus(""), 2400);
+    return () => clearTimeout(t);
+  }, [status]);
+
   const activeVariant = VARIANTS[activeIdx];
   const activeUrl = images[activeVariant];
-  const ar = BASE_SIZES[activeVariant].ar;
+  const slugName = post.slug?.current ?? "mdblog";
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(permalink);
+      setStatus("Bağlantı kopyalandı.");
+    } catch {
+      setStatus("Kopyalanamadı — bağlantıyı seçip elle kopyalayın.");
+    }
+  };
+
+  const downloadActive = () => {
+    if (!activeUrl) return;
+    const a = document.createElement("a");
+    a.href = activeUrl;
+    a.download = `${slugName}-${activeVariant}.png`;
+    a.click();
+  };
+
+  const downloadAll = () =>
+    VARIANTS.forEach((v, i) => {
+      const url = images[v];
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slugName}-${v}.png`;
+      setTimeout(() => a.click(), i * 60);
+    });
+
+  const systemShare = () => {
+    if ((navigator as any).share) {
+      (navigator as any)
+        .share({ title, text: description || title, url: permalink })
+        .catch(() => {});
+    } else {
+      void copyLink();
+    }
+  };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+    <Modal open={open} onClose={onClose} className={st.share} label="Paylaş">
+      <div className={st.shGrid}>
+        {/* Active poster */}
+        <div
+          className={st.shStage}
+          onTouchStart={(e) => (touchStartX.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchStartX.current !== null) {
+              const diff = e.changedTouches[0].clientX - touchStartX.current;
+              if (Math.abs(diff) > 50) changeStory(diff > 0 ? "prev" : "next");
+            }
+            touchStartX.current = null;
+          }}
         >
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={onClose}
-            aria-hidden
-          />
-          <motion.div
-            layout
-            initial={{ y: 40, scale: 0.98, opacity: 0 }}
-            animate={{
-              y: 0,
-              scale: 1,
-              opacity: 1,
-              transition: {
-                type: "spring" as const,
-                stiffness: 360,
-                damping: 32,
-              },
-            }}
-            exit={{ y: 20, opacity: 0 }}
-            className="relative z-[71] w-full sm:w-[720px] overflow-hidden rounded-2xl bg-white shadow-2xl"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b">
-              <div className="text-sm font-semibold flex items-center gap-2">
-                <FiImage className="opacity-70" />
-                Paylaş — Hikâyeleri Oluştur
-              </div>
+          {busy ? (
+            <div className={`t-pill-m ${st.shStageMsg}`}>GÖRSELLER HAZIRLANIYOR…</div>
+          ) : activeUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={activeUrl} alt={VARIANT_LABEL[activeVariant]} />
+          ) : (
+            <div className={`t-pill-m ${st.shStageMsg}`}>GÖRSEL OLUŞTURULAMADI.</div>
+          )}
+          {!busy && activeUrl ? (
+            <>
               <button
-                onClick={onClose}
-                className="rounded-full p-2 hover:bg-gray-100"
+                type="button"
+                className={`${st.shArrow} ${st.shArrowPrev}`}
+                onClick={() => changeStory("prev")}
+                aria-label="Önceki görsel"
               >
-                <FiX className="h-5 w-5" />
+                <ArrowIcon />
               </button>
-            </div>
+              <button
+                type="button"
+                className={`${st.shArrow} ${st.shArrowNext}`}
+                onClick={() => changeStory("next")}
+                aria-label="Sonraki görsel"
+              >
+                <ArrowIcon />
+              </button>
+            </>
+          ) : null}
+        </div>
 
-            <div
-              className="p-4 space-y-4"
-              onTouchStart={(e) => (touchStartX.current = e.touches[0].clientX)}
-              onTouchEnd={(e) => {
-                if (touchStartX.current !== null) {
-                  const diff =
-                    e.changedTouches[0].clientX - touchStartX.current;
-                  if (Math.abs(diff) > 50) {
-                    changeStory(diff > 0 ? "prev" : "next");
-                  }
-                }
-                touchStartX.current = null;
-              }}
-            >
-              {/* Active Preview */}
-              <div className="relative rounded-xl overflow-hidden border bg-gray-50">
-                <div
-                  className={`w-full ${
-                    ar === "9/16" ? "aspect-[9/16]" : "aspect-square"
-                  } max-h-[50vh] mx-auto bg-black/5`}
-                >
-                  {busy ? (
-                    <div className="flex items-center justify-center h-full">
-                      <div className="w-12 h-12 border-4 border-[#fe5200] border-t-transparent rounded-full animate-spin"></div>
-                    </div>
-                  ) : activeUrl ? (
-                    <>
-                      <img
-                        src={activeUrl}
-                        alt={VARIANT_LABEL[activeVariant]}
-                        className="h-full w-full object-contain"
-                      />
-                      {/* Mobile nav arrows */}
-                      <div className="absolute inset-y-0 left-0 flex sm:hidden items-center">
-                        <button
-                          className="p-2 bg-black/40 text-white rounded-full ml-2"
-                          onClick={() => changeStory("prev")}
-                        >
-                          <FiChevronLeft />
-                        </button>
-                      </div>
-                      <div className="absolute inset-y-0 right-0 flex sm:hidden items-center">
-                        <button
-                          className="p-2 bg-black/40 text-white rounded-full mr-2"
-                          onClick={() => changeStory("next")}
-                        >
-                          <FiChevronRight />
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-red-500">
-                      Görsel oluşturulamadı.
-                    </div>
-                  )}
-                </div>
-              </div>
+        <div className={st.shSide}>
+          <h2 className={`t-h5 ${st.shTitle}`}>PAYLAŞ</h2>
 
-              {/* Thumbnails — desktop only */}
-              <div className="hidden sm:grid grid-cols-7 gap-2">
-                {VARIANTS.map((v, i) => (
-                  <button
-                    key={v}
-                    onClick={() => setActiveIdx(i)}
-                    className={`rounded-lg border overflow-hidden bg-white ${
-                      i === activeIdx ? "ring-2 ring-black" : "hover:shadow"
-                    }`}
-                    title={VARIANT_LABEL[v]}
-                  >
-                    <div
-                      className={
-                        BASE_SIZES[v].ar === "9/16"
-                          ? "aspect-[9/16]"
-                          : "aspect-square"
-                      }
-                    >
-                      {images[v] ? (
-                        <img
-                          src={images[v]}
-                          alt={VARIANT_LABEL[v]}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-full w-full bg-gray-100" />
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
+          <p className="t-body-alt">
+            Yazının hikâye görselini seç, indir ya da bağlantıyı paylaş.
+          </p>
 
-              {/* Link + actions */}
-              <div className="flex items-center gap-2">
-                <input
-                  readOnly
-                  value={permalink}
-                  className="flex-1 rounded-lg border px-3 py-2 text-sm"
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-                <button
-                  onClick={() => navigator.clipboard.writeText(permalink)}
-                  className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50"
-                >
-                  <FiLink /> Kopyala
-                </button>
-              </div>
+          <div className={st.shCounter}>
+            <span className="t-pill-m">{upTR(`Hikâye — ${VARIANT_TR[activeVariant]}`)}</span>
+            <span className="t-pill-m">
+              {String(activeIdx + 1).padStart(2, "0")} / {String(VARIANTS.length).padStart(2, "0")}
+            </span>
+          </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.href = activeUrl;
-                    a.download = `${post.slug?.current ?? "mdblog"}-${activeVariant}.png`;
-                    a.click();
-                  }}
-                  disabled={!activeUrl || busy}
-                  className="inline-flex items-center gap-2 rounded-lg bg-black text-white px-4 py-2 text-sm disabled:opacity-50"
-                >
-                  <FiDownload /> Aktif PNG’i indir
-                </button>
-                <button
-                  onClick={() =>
-                    VARIANTS.forEach((v, i) => {
-                      const url = images[v];
-                      if (!url) return;
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `${post.slug?.current ?? "mdblog"}-${v}.png`;
-                      setTimeout(() => a.click(), i * 60);
-                    })
-                  }
-                  disabled={busy}
-                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-gray-50"
-                >
-                  <FiDownload /> Tüm PNG’leri indir
-                </button>
-                <button
-                  onClick={() => {
-                    if ((navigator as any).share) {
-                      (navigator as any).share({
-                        title,
-                        text: description || title,
-                        url: permalink,
-                      });
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-gray-50"
-                >
-                  <FiShare2 /> Sistem Paylaş
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          {/* Thumbnails — desktop only */}
+          <div className={st.shThumbs}>
+            {VARIANTS.map((v, i) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setActiveIdx(i)}
+                className={`${st.shThumb} ${i === activeIdx ? st.shThumbActive : ""}`}
+                title={`Hikâye — ${VARIANT_TR[v]}`}
+                aria-label={`Hikâye — ${VARIANT_TR[v]}`}
+                aria-pressed={i === activeIdx}
+              >
+                {images[v] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={images[v]} alt="" />
+                ) : null}
+              </button>
+            ))}
+          </div>
+
+          {/* Permalink */}
+          <label className="f-input">
+            <span className="f-input__label">Bağlantı</span>
+            <span className={st.shLinkRow}>
+              <input
+                readOnly
+                value={permalink}
+                className="f-input__el"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <Btn theme="blue" onClick={copyLink} style={{ alignSelf: "center" }}>
+                Kopyala
+              </Btn>
+            </span>
+          </label>
+
+          <div className={st.shActions}>
+            <Btn theme="blue" filled onClick={downloadActive} disabled={!activeUrl || busy}>
+              PNG İndir
+            </Btn>
+            <Btn theme="blue" onClick={downloadAll} disabled={busy}>
+              Tümünü İndir
+            </Btn>
+            <Btn theme="blue" onClick={systemShare}>
+              Sistemde Paylaş
+            </Btn>
+          </div>
+
+          <p className={`t-pill-m ${st.shStatus}`} aria-live="polite">
+            {status ? upTR(status) : "\u00a0"}
+          </p>
+        </div>
+      </div>
+    </Modal>
   );
 }

@@ -1,0 +1,223 @@
+/* Katkı Yap — shed.design "services" page pattern, ink theme */
+
+/* language toggle above the hero title */
+.langBar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 24px;
+}
+@media (min-width: 1024px) {
+  .langBar {
+    gap: 0.5vw;
+    padding-top: 1.5vw;
+  }
+}
+.hero :global(.base-hero__title) {
+  margin-top: 36px;
+}
+@media (min-width: 1024px) {
+  .hero :global(.base-hero__title) {
+    margin-top: 4.5vw;
+  }
+}
+/* "CONTRIBUTE" is one long word: keep it on screen on phones */
+@media (max-width: 767px) {
+  .heroEn.heroEn {
+    font-size: 13.4vw;
+  }
+}
+
+/* ---------- intro statement ---------- */
+.intro {
+  padding-top: 12px;
+  padding-bottom: 90px;
+}
+@media (min-width: 1024px) {
+  .intro {
+    padding-top: 0.75vw;
+    padding-bottom: 9vw;
+  }
+}
+.introCopy {
+  margin-top: 64px;
+}
+@media (min-width: 1024px) {
+  .introCopy {
+    margin-top: 6.5vw;
+    max-width: 80vw;
+  }
+}
+
+/* ---------- how / email columns ---------- */
+.how {
+  padding-bottom: 90px;
+  row-gap: 48px;
+}
+@media (min-width: 1024px) {
+  .how {
+    padding-bottom: 9vw;
+    row-gap: 0;
+  }
+}
+.col {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+@media (min-width: 1024px) {
+  .colA {
+    grid-column: 1 / span 4;
+    padding-right: 3vw;
+    min-height: 22vw;
+  }
+  .colB {
+    grid-column: 5 / span 5;
+    min-height: 22vw;
+  }
+}
+.colCopy {
+  margin-top: 16px;
+  margin-bottom: 24px;
+  max-width: 34em;
+}
+@media (min-width: 1024px) {
+  .colCopy {
+    margin-top: 1.5vw;
+    margin-bottom: 2.25vw;
+  }
+}
+.inlineLink {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  transition: color 0.4s var(--ease-out);
+}
+@media (hover: hover) {
+  .inlineLink:hover {
+    color: var(--blue-bright);
+  }
+}
+.email {
+  margin-top: 16px;
+  margin-bottom: 24px;
+  word-break: break-all;
+}
+@media (min-width: 1024px) {
+  .email {
+    margin-top: 1.5vw;
+    margin-bottom: 2.25vw;
+  }
+}
+.btnRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (min-width: 1024px) {
+  .btnRow {
+    gap: 0.5vw;
+  }
+}
+.status {
+  margin-top: 10px;
+  min-height: 1.3em;
+}
+@media (min-width: 1024px) {
+  .status {
+    margin-top: 0.75vw;
+  }
+}
+
+/* ---------- numbered rules ---------- */
+.rules {
+  padding-bottom: 110px;
+}
+@media (min-width: 1024px) {
+  .rules {
+    padding-bottom: 11vw;
+  }
+}
+.rulesHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 40px;
+}
+@media (min-width: 1024px) {
+  .rulesHead {
+    padding-bottom: 4vw;
+  }
+}
+.rulesTitle {
+  margin-top: 40px;
+}
+@media (min-width: 1024px) {
+  .rulesTitle {
+    margin-top: 4vw;
+  }
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  position: relative;
+  padding-top: 14px;
+  padding-bottom: 26px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .row {
+    padding-top: 1vw;
+    padding-bottom: 2.75vw;
+  }
+}
+/* hairline that draws in from the left */
+.row::before,
+.lastRule::before {
+  background: currentColor;
+  content: "";
+  height: 1px;
+  left: var(--gutter);
+  right: var(--gutter);
+  position: absolute;
+  top: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row::before,
+  .lastRule::before {
+    transition: transform 1.2s var(--ease-io);
+  }
+}
+.row:global(.is-visible)::before,
+.lastRule:global(.is-visible)::before {
+  transform: scaleX(1);
+}
+.lastRule {
+  position: relative;
+  height: 1px;
+}
+.num {
+  grid-column: 1 / span 1;
+}
+.text {
+  grid-column: 2 / -1;
+  font-size: 20px;
+  line-height: 1.08;
+  text-wrap: pretty;
+}
+@media (min-width: 1024px) {
+  .num {
+    grid-column: 1 / span 2;
+  }
+  .text {
+    grid-column: 3 / span 6;
+    font-size: 2vw;
+  }
+}
+

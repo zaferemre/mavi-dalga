@@ -1,7 +1,13 @@
 import { sanityFetch } from "../../../sanity/lib/fetch";
 import { client } from "../../../sanity/lib/client";
-import Image from "next/image";
 import PropTypes from "prop-types";
+import Layout from "../../../components/shed/Layout";
+import BaseHero from "../../../components/shed/BaseHero";
+import Reveal from "../../../components/shed/Reveal";
+import { TitlePill, ULink } from "../../../components/shed/ui";
+import { upTR } from "../../../components/shed/nav";
+import { sanityImg, sanityShareImg, sanitySrcSet } from "../../../components/shed/format";
+import s from "../../../components/hakkimizda/Hakkimizda.module.css";
 
 // Sanity query to fetch a single team member by slug
 const teamMemberQuery = `*[_type == "team" && slug.current == $slug][0] {
@@ -19,47 +25,31 @@ const teamMemberQuery = `*[_type == "team" && slug.current == $slug][0] {
 // Sanity query to fetch all team member slugs
 const teamMemberPathsQuery = `*[_type == "team"]{ "slug": slug.current }`;
 
-// **1️⃣ Generate all paths for static generation**
 export async function getStaticPaths() {
   try {
     const members = await client.fetch(teamMemberPathsQuery);
-
-    // Debugging: Log fetched slugs to verify structure
-
-    // Ensure slugs exist
     const paths = members
-      .filter((member) => member.slug) // Avoid null slugs
-      .map((member) => ({
-        params: { slug: member.slug },
-      }));
-
-    return { paths, fallback: "blocking" }; // Enable blocking fallback for ISR
+      .filter((member) => member.slug)
+      .map((member) => ({ params: { slug: member.slug } }));
+    return { paths, fallback: "blocking" };
   } catch (error) {
     console.error("Error fetching team member paths:", error);
     return { paths: [], fallback: "blocking" };
   }
 }
 
-// **2️⃣ Fetch team member data for each page**
 export async function getStaticProps({ params }) {
   try {
-    const slug = params?.slug; // Ensure slug exists
-    if (!slug) {
-      return { notFound: true };
-    }
+    const slug = params?.slug;
+    if (!slug) return { notFound: true };
 
-    const member = await sanityFetch({
-      query: teamMemberQuery,
-      params: { slug },
-    });
-
-    if (!member) {
-      return { notFound: true };
-    }
+    const member = await sanityFetch({ query: teamMemberQuery, params: { slug } });
+    // sanityFetch returns [] on errors/empty results
+    if (!member || Array.isArray(member)) return { notFound: true };
 
     return {
       props: { member },
-      revalidate: 10, // Enable Incremental Static Regeneration
+      revalidate: 10,
     };
   } catch (error) {
     console.error("Error fetching team member:", error);
@@ -67,29 +57,44 @@ export async function getStaticProps({ params }) {
   }
 }
 
-// **3️⃣ Render the team member page**
 export default function TeamMemberPage({ member }) {
+  const img = member.image?.asset?.url;
   return (
-    <div className="container mx-auto p-6">
-      <div className="max-w-3xl mx-auto bg-white shadow-lg p-6 rounded-lg">
-        {member.image?.asset?.url && (
-          <Image
-            src={member.image.asset.url}
-            alt={member.name}
-            width={500}
-            height={500}
-            className="w-full h-96 object-cover rounded-lg"
-          />
-        )}
-        <h1 className="text-3xl font-bold mt-4">{member.name}</h1>
-        <p className="text-xl text-gray-500">{member.role}</p>
-        <p className="mt-4 text-gray-700">{member.bio}</p>
-      </div>
-    </div>
+    <Layout
+      title={member.name}
+      header={{ pill: "EKİBİMİZ" }}
+      seo={{
+        description: member.bio || `${member.name}${member.role ? `, ${member.role}` : ""} — Mavi Dalga ekibi.`,
+        image: sanityShareImg(img),
+        type: "profile",
+      }}
+      footerLink={{ label: "Katkı Yap", href: "/katkiyap", image: "/orangeLady.jpg" }}
+    >
+      <BaseHero title={member.name || ""} titleClass="t-h4" subtitle={member.role} />
+
+      <Reveal as="section" className={`${s.member} md-grid`} threshold={0.05}>
+        <div className={`${s.memberFig} anim-fade`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={sanityImg(img, 1200) || "/logoBig.webp"} srcSet={sanitySrcSet(img)} sizes="(min-width: 1024px) 45vw, 100vw" alt={member.name} />
+        </div>
+        <div className={`${s.memberText} v-rule`}>
+          <div className="anim-line" style={{ transitionDelay: ".15s" }}>
+            <TitlePill fill="dark">Hakkında</TitlePill>
+          </div>
+          {member.bio ? (
+            <p className={`${s.memberBio} t-p1-alt anim-line`} style={{ transitionDelay: ".25s" }}>
+              {member.bio}
+            </p>
+          ) : null}
+          <div className={`${s.memberBack} anim-line`} style={{ transitionDelay: ".35s" }}>
+            <ULink href="/hakkimizda">{upTR("Tüm ekip")}</ULink>
+          </div>
+        </div>
+      </Reveal>
+    </Layout>
   );
 }
 
-// **4️⃣ Add PropTypes validation (optional)**
 TeamMemberPage.propTypes = {
   member: PropTypes.shape({
     name: PropTypes.string,

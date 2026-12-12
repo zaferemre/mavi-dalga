@@ -1,49 +1,17 @@
-import axios from "axios";
-
-const API_KEY = process.env.GOOGLE_DRIVE_API_KEY;
-const PDF_FOLDER_ID = process.env.GOOGLE_DRIVE_FOLDER_ID;
-const THUMBNAIL_FOLDER_ID = process.env.GOOGLE_DRIVE_THUMBNAIL_FOLDER_ID;
+import { getMagazines } from "../../lib/magazines";
 
 export default async function handler(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ message: "Method Not Allowed" });
+  }
   try {
-    // Fetch PDF Files (Including Created Time)
-    const pdfResponse = await axios.get(
-      `https://www.googleapis.com/drive/v3/files?q='${PDF_FOLDER_ID}'+in+parents&fields=files(id, name, createdTime)&key=${API_KEY}`
-    );
-
-    // Fetch PNG Thumbnails
-    const thumbResponse = await axios.get(
-      `https://www.googleapis.com/drive/v3/files?q='${THUMBNAIL_FOLDER_ID}'+in+parents&fields=files(id, name)&key=${API_KEY}`
-    );
-
-    // Create a map of thumbnails
-    const thumbnailMap = {};
-    thumbResponse.data.files.forEach((file) => {
-      const baseName = file.name.replace(".png", "").trim(); // Normalize name
-      thumbnailMap[baseName] =
-        `https://drive.google.com/uc?export=view&id=${file.id}`;
-    });
-
-    // Sort PDFs by createdTime (newest first)
-    const sortedFiles = pdfResponse.data.files.sort(
-      (a, b) => new Date(b.createdTime) - new Date(a.createdTime)
-    );
-
-    // Match PDFs with Thumbnails
-    const files = sortedFiles.map((pdf) => {
-      const baseName = pdf.name.replace(".pdf", "").trim(); // Normalize name
-      const thumbnail = thumbnailMap[baseName] || "/default-thumbnail.jpeg"; // Fallback image
-
-      return {
-        name: pdf.name,
-        url: `https://drive.google.com/uc?export=download&id=${pdf.id}`,
-        thumbnail: thumbnail,
-      };
-    });
-
+    const files = await getMagazines();
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     return res.status(200).json(files);
   } catch (error) {
-    console.error("❌ Error fetching PDFs:", error);
-    return res.status(500).json({ message: "❌ Failed to fetch PDFs", error });
+    // Never send the raw error back: it contains the request URL with the API key.
+    console.error("Error fetching magazines from Google Drive:", error?.message);
+    return res.status(502).json({ message: "Arşiv şu an yüklenemedi." });
   }
 }

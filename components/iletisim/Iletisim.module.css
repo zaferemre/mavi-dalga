@@ -1,0 +1,225 @@
+/* /iletisim — modelled on shed.design /contact */
+
+/* ---------- info columns ---------- */
+.cols {
+  display: flex;
+  flex-direction: column;
+  row-gap: 64px;
+  padding-bottom: 72px;
+}
+@media (min-width: 1024px) {
+  .cols {
+    display: grid;
+    grid-template-columns: 47.125vw 1fr;
+    padding-left: 13.25vw;
+    padding-bottom: 7vw;
+    row-gap: 0;
+  }
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+@media (min-width: 1024px) {
+  .col {
+    min-height: 41vw;
+  }
+}
+.colEnd {
+  composes: col;
+}
+@media (min-width: 1024px) {
+  .colEnd .blocks {
+    margin-top: auto;
+  }
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 26px;
+  margin-top: 28px;
+}
+@media (min-width: 1024px) {
+  .blocks {
+    row-gap: 2.25vw;
+    margin-top: 4.375vw;
+  }
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.block > * + * {
+  margin-top: 0;
+}
+
+.address {
+  color: inherit;
+  display: block;
+  transition: color 0.6s var(--ease-out);
+}
+@media (hover: hover) {
+  .address:hover {
+    color: var(--sky);
+  }
+}
+
+.btnRow {
+  margin-top: 10px;
+}
+@media (min-width: 1024px) {
+  .btnRow {
+    margin-top: 0.75vw;
+  }
+}
+
+.subPill {
+  margin-top: 40px;
+}
+@media (min-width: 1024px) {
+  .subPill {
+    margin-top: 3.75vw;
+  }
+}
+
+/* ---------- form ---------- */
+.formSection {
+  display: flex;
+  flex-direction: column;
+  row-gap: 36px;
+  padding-bottom: 72px;
+}
+@media (min-width: 1024px) {
+  .formSection {
+    display: grid;
+    grid-template-columns: 47.125vw 1fr;
+    padding-left: 13.25vw;
+    padding-bottom: 7vw;
+    row-gap: 0;
+  }
+}
+.formIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.formTitle {
+  margin-top: 28px;
+  max-width: 340px;
+  text-wrap: pretty;
+}
+@media (min-width: 1024px) {
+  .formTitle {
+    margin-top: 4.375vw;
+    max-width: 30vw;
+  }
+}
+.formCopy {
+  margin-top: 14px;
+  max-width: 333px;
+  text-wrap: pretty;
+}
+@media (min-width: 1024px) {
+  .formCopy {
+    margin-top: 1.25vw;
+    max-width: 30vw;
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  row-gap: 13px;
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .form {
+    row-gap: 0.8125vw;
+    padding-top: 0;
+    max-width: 37.5vw;
+  }
+}
+.row {
+  display: flex;
+  flex-direction: column;
+  row-gap: 13px;
+  column-gap: 13px;
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .row {
+    flex-direction: row;
+  }
+}
+@media (min-width: 1024px) {
+  .row {
+    column-gap: 0.8125vw;
+    row-gap: 0.8125vw;
+  }
+}
+.submitRow {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-top: 6px;
+  min-height: 26px;
+}
+@media (min-width: 1024px) {
+  .submitRow {
+    margin-top: 0.375vw;
+    column-gap: 1vw;
+    min-height: 1.625vw;
+  }
+}
+.status {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  max-width: 60%;
+  text-align: right;
+}
+@media (min-width: 1024px) {
+  .status {
+    font-size: 0.875vw;
+  }
+}
+.statusError {
+  color: #ff4d00;
+}
+
+/* ---------- image block (shed's map) ---------- */
+.figure {
+  margin: 0;
+  padding-bottom: 80px;
+}
+@media (min-width: 1024px) {
+  .figure {
+    padding-bottom: 6vw;
+  }
+}
+.figInner {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  background: var(--light);
+}
+@media (min-width: 768px) {
+  .figInner {
+    aspect-ratio: 1418 / 874;
+  }
+}
+.figInner img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  width: 100%;
+}

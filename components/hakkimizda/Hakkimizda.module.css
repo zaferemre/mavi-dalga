@@ -1,0 +1,303 @@
+/* About pages — shed.design patterns (services statement + work grid). */
+
+/* ---------- hero ---------- */
+@media (max-width: 767px) {
+  .heroTitle {
+    font-size: 54px;
+  }
+}
+
+/* ---------- about statement (shed services page) ---------- */
+.about {
+  padding-bottom: 100px;
+}
+@media (min-width: 1024px) {
+  .about {
+    padding-bottom: 11.25vw;
+  }
+}
+.statement {
+  margin-top: 70px;
+  max-width: 371px;
+}
+@media (min-width: 768px) {
+  .statement {
+    max-width: none;
+  }
+}
+@media (min-width: 1024px) {
+  .statement {
+    margin-top: 9.375vw;
+    max-width: 88vw;
+  }
+}
+
+.cols {
+  margin-top: 80px;
+  row-gap: 36px;
+}
+@media (min-width: 1024px) {
+  .cols {
+    margin-top: 10.625vw;
+    row-gap: 0;
+  }
+}
+.col {
+  grid-column: 1 / span 5;
+}
+@media (max-width: 1023px) {
+  .col + .col {
+    border-top: 1px solid currentColor;
+    padding-top: 14px;
+  }
+}
+@media (min-width: 1024px) {
+  .col1 {
+    grid-column: 1 / span 3;
+    grid-row: 1;
+  }
+  .col2 {
+    grid-column: 4 / span 3;
+    grid-row: 1 / span 2;
+  }
+  .col3 {
+    grid-column: 7 / span 3;
+    grid-row: 1 / span 2;
+  }
+}
+.colBody {
+  margin-top: 16px;
+  max-width: 360px;
+  text-wrap: pretty;
+}
+@media (min-width: 1024px) {
+  .colBody {
+    margin-top: 1.75vw;
+    max-width: 25vw;
+  }
+}
+
+.closing {
+  grid-column: 1 / span 5;
+  margin-top: 64px;
+}
+@media (min-width: 1024px) {
+  .closing {
+    align-self: end;
+    grid-column: 1 / span 3;
+    grid-row: 2;
+    margin-top: 0;
+    padding-top: 15vw;
+  }
+}
+
+/* ---------- team grid (shed work grid) ---------- */
+.team {
+  padding-bottom: 40px;
+}
+@media (min-width: 1024px) {
+  .team {
+    padding-bottom: 2vw;
+  }
+}
+.teamHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 18px;
+}
+@media (min-width: 1024px) {
+  .teamHeader {
+    padding-bottom: 1.375vw;
+  }
+}
+.grid {
+  align-items: start;
+  row-gap: 44px;
+}
+@media (min-width: 1024px) {
+  .grid {
+    row-gap: 6.25vw;
+  }
+}
+.cell {
+  grid-column: span 5;
+}
+@media (min-width: 1024px) {
+  .cell {
+    grid-column: span 3;
+  }
+}
+.empty {
+  grid-column: 1 / span 5;
+}
+@media (min-width: 1024px) {
+  .empty {
+    grid-column: 1 / span 9;
+  }
+}
+
+/* flat skeletons */
+.skelFig,
+.skelCap {
+  background-color: rgba(28, 28, 28, 0.1);
+}
+.skelFig {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+}
+.skelCap {
+  height: 13px;
+  margin: 10px auto 0;
+  width: 55%;
+}
+@media (min-width: 1024px) {
+  .skelCap {
+    height: 1vw;
+    margin-top: 1vw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skel {
+    animation: skel 1.6s var(--ease-io) infinite alternate;
+  }
+}
+@keyframes skel {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- member modal ---------- */
+.mHead {
+  align-items: center;
+  display: flex;
+  min-height: 40px;
+  padding-right: 52px;
+}
+@media (min-width: 1024px) {
+  .mHead {
+    min-height: 2.5vw;
+    padding-right: 3.5vw;
+  }
+}
+.mFig {
+  aspect-ratio: 4 / 3;
+  background-color: rgba(28, 28, 28, 0.1);
+  margin-top: 12px;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .mFig {
+    aspect-ratio: 3 / 2;
+    margin-top: 0.75vw;
+  }
+}
+.mFig img {
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  object-position: center 62%;
+  position: absolute;
+  width: 100%;
+}
+.mName {
+  margin-top: 22px;
+}
+@media (min-width: 1024px) {
+  .mName {
+    margin-top: 1.75vw;
+  }
+}
+.mRole {
+  margin-top: 12px;
+}
+@media (min-width: 1024px) {
+  .mRole {
+    margin-top: 1vw;
+  }
+}
+.mBio {
+  margin-top: 18px;
+  white-space: pre-line;
+}
+@media (min-width: 1024px) {
+  .mBio {
+    margin-top: 1.5vw;
+  }
+}
+.mLink {
+  margin-top: 24px;
+}
+@media (min-width: 1024px) {
+  .mLink {
+    margin-top: 2vw;
+  }
+}
+
+/* ---------- member page ---------- */
+.member {
+  padding-bottom: 40px;
+  row-gap: 36px;
+}
+@media (min-width: 1024px) {
+  .member {
+    padding-bottom: 2vw;
+    row-gap: 0;
+  }
+}
+.memberFig {
+  aspect-ratio: 4 / 5;
+  background-color: rgba(28, 28, 28, 0.1);
+  grid-column: 1 / span 5;
+  overflow: hidden;
+  position: relative;
+}
+@media (min-width: 1024px) {
+  .memberFig {
+    grid-column: 1 / span 4;
+  }
+}
+.memberFig img {
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  position: absolute;
+  width: 100%;
+}
+.memberText {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / span 5;
+}
+@media (min-width: 1024px) {
+  .memberText {
+    grid-column: 6 / span 4;
+  }
+}
+.memberBio {
+  margin-top: 16px;
+  white-space: pre-line;
+}
+@media (min-width: 1024px) {
+  .memberBio {
+    margin-top: 1.75vw;
+    max-width: 34vw;
+  }
+}
+.memberBack {
+  margin-top: 32px;
+}
+@media (min-width: 1024px) {
+  .memberBack {
+    margin-top: auto;
+    padding-top: 3vw;
+  }
+}
+

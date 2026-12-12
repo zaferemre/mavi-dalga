@@ -1,74 +1,48 @@
-import React, { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import Header from "../../components/Header";
-import Footer from "../../components/Footer";
-import Wave from "react-wavify";
-import { FaArrowUp } from "react-icons/fa";
+import React, { useState } from "react";
+import Layout from "../../components/shed/Layout";
+import BaseHero from "../../components/shed/BaseHero";
+import MagazineList from "../../components/MagazineList";
+import styles from "../../components/arsiv/Arsiv.module.css";
+import { getMagazines, visibleMagazines } from "../../lib/magazines";
 
-// Loading fallback (spinner + metin)
-const Loader = () => (
-  <div
-    className="w-full flex flex-col items-center justify-center py-16 text-center gap-3"
-    role="status"
-    aria-live="polite"
-  >
-    <div className="h-10 w-10 rounded-full border-2 border-gray-300 border-t-transparent animate-spin" />
-    <p className="text-sm text-gray-600 font-medium">Yükleniyor…</p>
-  </div>
-);
+export async function getStaticProps() {
+  let magazines = [];
+  try {
+    magazines = visibleMagazines(await getMagazines());
+  } catch (e) {
+    console.error("Archive prerender failed:", e?.message);
+  }
+  return { props: { magazines }, revalidate: 3600 };
+}
 
-// MagazineList'i dinamik yükle, beklerken Loader göster
-const MagazineList = dynamic(() => import("../../components/MagazineList"), {
-  loading: () => <Loader />,
-  ssr: false, // istemci tarafında yükle (spinner kesin görünür)
-});
-
-const Home = () => {
-  const [showScroll, setShowScroll] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => setShowScroll(window.scrollY > 300);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+export default function ArsivPage({ magazines = [] }) {
+  // "grid" = KAPAKLAR (shed FEATURED), "list" = LİSTE (shed INDEX, dark page)
+  const [view, setView] = useState("grid");
 
   return (
-    <div className="min-h-screen text-black relative">
-      {/* Header */}
-      <Header />
-
-      {/* Wave Background */}
-      <div className="relative">
-        <Wave
-          fill="#fe5200"
-          paused={false}
-          options={{ height: 20, amplitude: 20, speed: 0.2, points: 4 }}
-          style={{ width: "100%", height: "10rem" }}
-          aria-hidden="true"
-        />
-      </div>
-
-      {/* İçerik */}
-      <main className="container mx-auto px-4">
-        <MagazineList />
-      </main>
-
-      <Footer />
-
-      {/* Scroll to Top Button */}
-      {showScroll && (
-        <button
-          onClick={scrollToTop}
-          className="fixed bottom-8 right-8 bg-orange-500 text-white p-3 rounded-full shadow-lg hover:bg-orange-600 transition duration-300"
-          aria-label="Yukarı kaydır"
-        >
-          <FaArrowUp size={20} />
-        </button>
-      )}
-    </div>
+    <Layout
+      title="Arşiv"
+      seo={{
+        description:
+          "Mavi Dalga'nın geçmiş sayıları tek bir yerde. Marmara Tıp Fakültesi'nin yıllarına uzanan arşivde gezin, sayıları PDF olarak indir.",
+        image: "/arsivImg.jpg",
+      }}
+      header={{ pill: "TÜM SAYILAR" }}
+      theme={view === "list" ? "dark" : "default"}
+      className={styles.page}
+      footerLink={{ label: "Blogu Oku", href: "/mdblog", image: "/denizAna.jpg" }}
+    >
+      <BaseHero
+        title="MD ARŞİV"
+        subtitle={
+          <>
+            Marmara Tıp Fakültesi&apos;nin geçmiş yıllarına dair bir yolculuğa çıkmaya hazır mısın? Mavi Dalga&apos;nın
+            tüm sayılarını bir araya getirdik. 2020 Kasım sayısından çok daha önceye gitmek istersen, seni MD
+            Arşiv&apos;e bekliyoruz!
+          </>
+        }
+      />
+      <MagazineList view={view} onViewChange={setView} initialMagazines={magazines} />
+    </Layout>
   );
-};
-
-export default Home;
+}

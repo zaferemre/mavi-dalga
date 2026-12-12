@@ -1,219 +1,195 @@
-import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+"use client";
 
-const spring = { type: "spring", stiffness: 300, damping: 28 };
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import BaseHero from "./shed/BaseHero";
+import Reveal from "./shed/Reveal";
+import SplitText from "./shed/SplitText";
+import { Btn, TitlePill, ULink } from "./shed/ui";
+import { CONTACT_EMAIL, upTR } from "./shed/nav";
+import s from "./katkiyap/KatkiYap.module.css";
+
+const COPY = {
+  tr: {
+    title: "KATKI\nYAP",
+    subtitle: "Yazılarınızın dergide veya sitede yer almasını istiyorsanız Mavi Dalga’ya katkı yapın.",
+    introPill: "Katkı yap",
+    intro:
+      "Öncelikle ürettiklerini bizimle paylaşmak istediğin için çok mutluyuz. Bilimsel yazılardan karikatürlere, edebiyattan röportajlara kadar herkesin katkı verebileceği bir platformuz.",
+    howPill: "Nasıl katkı gönderebilirim?",
+    how: (link) => (
+      <>
+        Katkı değerlendirmeleri {link("Yayın İlkelerimize")} uygun olarak yapılır. Gönderimle birlikte bu ilkeleri
+        okuduğunu ve kabul ettiğini varsayarız.
+      </>
+    ),
+    guidelines: "Yayın İlkelerimiz",
+    emailPill: "E-posta",
+    send: "E-posta gönder",
+    copy: "E-postayı kopyala",
+    copied: "Kopyalandı",
+    copyFail: "Kopyalanamadı, adresi elle seçebilirsin.",
+    rulesPill: "Gönderim kuralları",
+    rulesTitle: "Göndermeden önce",
+    rules: [
+      "Tüm katkılar ve iletiler info@mavidalga.org adresine gönderilmelidir.",
+      "Sitemize gönderilen katkılar sosyal medya hesaplarımızda tanıtılabilir. Yıllık sayılar için tanıtım editör inisiyatifindedir.",
+      "Kaynakça gereken yazılar, APA formatında bir kaynakça ile gönderilmelidir.",
+      "E‑postada isim, soyisim, fakülte ve tahmini mezuniyet tarihi yer almalıdır. Anonim/pseudonym talebi için bize yazabilirsiniz.",
+      "Katkılar Word veya Google Docs formatında olmalıdır. E‑posta gövdesine yapıştırılan metinler kabul edilmez.",
+      "Uzunluk, bir blog/dergi yazısı ölçüsünü aşmamalıdır.",
+      "Yazım ve noktalama kurallarına uygunluk gönderenden sorumludur.",
+      "Sorular ve geri bildirimler için info@mavidalga.org adresine yazabilirsiniz.",
+    ],
+  },
+  en: {
+    title: "CONTRIBUTE",
+    subtitle: "If you want your writing to be featured in the magazine or on our site, contribute to Mavi Dalga.",
+    introPill: "Contribute",
+    intro:
+      "We’re thrilled you’d like to share your work. From scientific writing to cartoons, from literature to interviews, we are a platform everyone can contribute to.",
+    howPill: "How can I send contributions?",
+    how: (link) => (
+      <>
+        Submissions are evaluated in line with our {link("Publishing Guidelines")}. By submitting, you confirm you’ve
+        read and accepted them.
+      </>
+    ),
+    guidelines: "Publishing Guidelines",
+    emailPill: "Email",
+    send: "Send email",
+    copy: "Copy email",
+    copied: "Copied",
+    copyFail: "Couldn’t copy, please select the address manually.",
+    rulesPill: "Submission rules",
+    rulesTitle: "Before you send",
+    rules: [
+      "Send all contributions and messages to info@mavidalga.org.",
+      "Website submissions may be promoted on social media. Yearly issue promotions are at the editorial team’s discretion.",
+      "Works requiring references must include an APA‑formatted bibliography.",
+      "Include your name, surname, faculty, and expected graduation year. For anonymity/pseudonyms, email us.",
+      "Submit in Word or Google Docs format. Pasted email body text won’t be accepted.",
+      "Keep the length suitable for a blog/magazine article.",
+      "Check spelling and punctuation before submitting.",
+      "For questions/feedback, email info@mavidalga.org.",
+    ],
+  },
+};
 
 const KatkiYap = () => {
   const [lang, setLang] = useState("tr"); // "tr" | "en"
-  const [copied, setCopied] = useState(false);
-  const cardRef = useRef(null);
+  const [copyState, setCopyState] = useState("idle"); // idle | copied | failed
+  const t = COPY[lang];
+  const email = CONTACT_EMAIL;
+  const up = (str) => (lang === "tr" ? upTR(str) : str.toUpperCase());
 
   useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1200);
-    return () => clearTimeout(t);
-  }, [copied]);
+    if (copyState === "idle") return;
+    const id = setTimeout(() => setCopyState("idle"), copyState === "copied" ? 1200 : 3000);
+    return () => clearTimeout(id);
+  }, [copyState]);
 
-  const email = "info@mavidalga.org";
   const onCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(email);
-      setCopied(true);
-    } catch {}
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
   };
 
-  return (
-    <div className="relative">
-      {/* Background */}
-      <div
-        aria-hidden
-        className="fixed inset-0 -z-10 bg-gradient-to-br from-purple-50 via-white to-blue-50"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 -top-24 -z-10 h-64 bg-gradient-to-r from-fuchsia-300/40 via-purple-300/40 to-blue-300/40 blur-3xl"
-      />
-
-      <main className="mx-auto my-10 max-w-3xl px-4 sm:px-6">
-        <motion.section
-          ref={cardRef}
-          initial={{ y: 18, opacity: 0 }}
-          animate={{ y: 0, opacity: 1, transition: spring }}
-          className="rounded-2xl border border-purple-100 bg-white/70 p-6 sm:p-8 shadow-xl backdrop-blur-md"
-        >
-          {/* Top bar: language switch + quick actions */}
-          <div className="mb-6 flex flex-col-reverse items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-1 py-1">
-              <button
-                onClick={() => setLang("tr")}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                  lang === "tr"
-                    ? "bg-purple-700 text-white"
-                    : "text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                Türkçe
-              </button>
-              <button
-                onClick={() => setLang("en")}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                  lang === "en"
-                    ? "bg-purple-700 text-white"
-                    : "text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                English
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <a
-                href={`mailto:${email}`}
-                className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-purple-800 active:translate-y-0"
-              >
-                {lang === "tr" ? "E‑posta Gönder" : "Send Email"}
-              </a>
-              <button
-                onClick={onCopyEmail}
-                className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-              >
-                {copied
-                  ? lang === "tr"
-                    ? "Kopyalandı"
-                    : "Copied"
-                  : lang === "tr"
-                    ? "E‑postayı Kopyala"
-                    : "Copy Email"}
-              </button>
-            </div>
-          </div>
-
-          <header className="mb-6">
-            <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">
-              <span className="bg-gradient-to-r from-purple-700 via-fuchsia-600 to-blue-600 bg-clip-text text-transparent">
-                {lang === "tr" ? "Katkı Yap" : "Contribute"}
-              </span>
-            </h1>
-            <p className="mt-3 max-w-2xl text-gray-700">
-              {lang === "tr"
-                ? "Yazılarınızın dergide veya sitede yer almasını istiyorsanız Mavi Dalga’ya katkı yapın."
-                : "If you want your writing to be featured in the magazine or on our site, contribute to Mavi Dalga."}
-            </p>
-          </header>
-
-          {/* Animated content switch */}
-          <AnimatePresence mode="wait">
-            {lang === "tr" ? (
-              <motion.div
-                key="tr"
-                initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  filter: "blur(0px)",
-                  transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
-                }}
-                exit={{
-                  opacity: 0,
-                  y: -8,
-                  filter: "blur(4px)",
-                  transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
-                }}
-                className="space-y-6 text-gray-800"
-              >
-                <SectionTitle>Nasıl katkı gönderebilirim?</SectionTitle>
-                <p>
-                  Öncelikle ürettiklerini bizimle paylaşmak istediğin için çok
-                  mutluyuz. Katkı değerlendirmeleri{" "}
-                  <strong>Yayın İlkelerimize</strong> uygun olarak yapılır.
-                  Gönderimle birlikte bu ilkeleri okuduğunu ve kabul ettiğini
-                  varsayarız.
-                </p>
-
-                <CardList
-                  items={[
-                    "Tüm katkılar ve iletiler info@mavidalga.org adresine gönderilmelidir.",
-                    "Sitemize gönderilen katkılar sosyal medya hesaplarımızda tanıtılabilir. Yıllık sayılar için tanıtım editör inisiyatifindedir.",
-                    "Kaynakça gereken yazılar, APA formatında bir kaynakça ile gönderilmelidir.",
-                    "E‑postada isim, soyisim, fakülte ve tahmini mezuniyet tarihi yer almalıdır. Anonim/pseudonym talebi için bize yazabilirsiniz.",
-                    "Katkılar Word veya Google Docs formatında olmalıdır. E‑posta gövdesine yapıştırılan metinler kabul edilmez.",
-                    "Uzunluk, bir blog/dergi yazısı ölçüsünü aşmamalıdır.",
-                    "Yazım ve noktalama kurallarına uygunluk gönderenden sorumludur.",
-                    "Sorular ve geri bildirimler için info@mavidalga.org adresine yazabilirsiniz.",
-                  ]}
-                />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="en"
-                initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  filter: "blur(0px)",
-                  transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
-                }}
-                exit={{
-                  opacity: 0,
-                  y: -8,
-                  filter: "blur(4px)",
-                  transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
-                }}
-                className="space-y-6 text-gray-800"
-              >
-                <SectionTitle>How can I send contributions?</SectionTitle>
-                <p>
-                  We’re thrilled you’d like to share your work. Submissions are
-                  evaluated in line with our{" "}
-                  <strong>Publishing Guidelines</strong>. By submitting, you
-                  confirm you’ve read and accepted them.
-                </p>
-
-                <CardList
-                  items={[
-                    "Send all contributions and messages to info@mavidalga.org.",
-                    "Website submissions may be promoted on social media. Yearly issue promotions are at the editorial team’s discretion.",
-                    "Works requiring references must include an APA‑formatted bibliography.",
-                    "Include your name, surname, faculty, and expected graduation year. For anonymity/pseudonyms, email us.",
-                    "Submit in Word or Google Docs format. Pasted email body text won’t be accepted.",
-                    "Keep the length suitable for a blog/magazine article.",
-                    "Check spelling and punctuation before submitting.",
-                    "For questions/feedback, email info@mavidalga.org.",
-                  ]}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.section>
-      </main>
-    </div>
+  const guideLink = (label) => (
+    <Link href="/yayin-ilkelerimiz" className={s.inlineLink}>
+      {label}
+    </Link>
   );
-};
 
-/* ---------- Small UI helpers ---------- */
-
-const SectionTitle = ({ children }) => (
-  <h2 className="text-2xl font-semibold text-purple-800">{children}</h2>
-);
-
-const CardList = ({ items }) => {
   return (
-    <div className="grid grid-cols-1 gap-3">
-      {items.map((t, i) => (
-        <motion.div
-          key={i}
-          initial={{ opacity: 0, y: 6 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-10% 0% -10% 0%" }}
-          transition={{ duration: 0.25, delay: i * 0.03 }}
-          className="flex items-start gap-3 rounded-xl border border-gray-100 bg-white/70 p-4 shadow-sm"
-        >
-          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-purple-200 bg-white text-purple-700">
-            ✓
-          </span>
-          <p className="text-[15px] leading-relaxed text-gray-800">{t}</p>
-        </motion.div>
-      ))}
+    <div lang={lang}>
+      {/* TR / EN toggle (kept outside the keyed hero so focus survives the switch) */}
+      <div className={`${s.langBar} md-gutters`} role="group" aria-label="Dil / Language">
+        <Btn small filled={lang === "tr"} onClick={() => setLang("tr")} ariaLabel="Türkçe">
+          {upTR("Türkçe")}
+        </Btn>
+        <Btn small filled={lang === "en"} onClick={() => setLang("en")} ariaLabel="English">
+          ENGLISH
+        </Btn>
+      </div>
+
+      {/* keyed on language: remounting re-runs every reveal animation */}
+      <React.Fragment key={lang}>
+        <BaseHero
+          className={s.hero}
+          title={t.title}
+          titleClass={`t-h3 ${lang === "en" ? s.heroEn : ""}`}
+          subtitle={t.subtitle}
+        />
+
+        {/* giant statement */}
+        <Reveal as="section" className={`${s.intro} md-gutters`}>
+          <div className="anim-line">
+            <TitlePill>{t.introPill}</TitlePill>
+          </div>
+          <SplitText as="p" className={`${s.introCopy} t-p2`} text={t.intro} />
+        </Reveal>
+
+        {/* how to contribute + email, two columns split by a drawn rule */}
+        <section className={`${s.how} md-grid`}>
+          <Reveal className={`${s.col} ${s.colA}`}>
+            <div className="anim-line">
+              <TitlePill fill="dark">{t.howPill}</TitlePill>
+            </div>
+            <p className={`${s.colCopy} t-p1-alt anim-line`} style={{ transitionDelay: ".15s" }}>
+              {t.how(guideLink)}
+            </p>
+            <div className="anim-line" style={{ transitionDelay: ".3s" }}>
+              <ULink href="/yayin-ilkelerimiz">{up(t.guidelines)}</ULink>
+            </div>
+          </Reveal>
+          <Reveal className={`${s.col} ${s.colB} v-rule`}>
+            <div className="anim-line">
+              <TitlePill fill="dark">{t.emailPill}</TitlePill>
+            </div>
+            <p className={`${s.email} t-p3 anim-line`} style={{ transitionDelay: ".15s" }}>
+              {email}
+            </p>
+            <div className={`${s.btnRow} anim-line`} style={{ transitionDelay: ".3s" }}>
+              <Btn href={`mailto:${email}`} filled>
+                {up(t.send)}
+              </Btn>
+              <Btn onClick={onCopyEmail}>{up(copyState === "copied" ? t.copied : t.copy)}</Btn>
+            </div>
+            <p className={`${s.status} t-p4`} role="status" aria-live="polite">
+              {copyState === "failed" ? t.copyFail : ""}
+            </p>
+          </Reveal>
+        </section>
+
+        {/* the 8 rules as a numbered, hairline-separated list */}
+        <section className={s.rules}>
+          <Reveal className={`${s.rulesHead} md-gutters`}>
+            <div className="anim-line">
+              <TitlePill>{t.rulesPill}</TitlePill>
+            </div>
+            <h2 className={`${s.rulesTitle} t-h5 anim-line`} style={{ transitionDelay: ".1s" }}>
+              {up(t.rulesTitle)}
+            </h2>
+          </Reveal>
+          <ol className={s.list}>
+            {t.rules.map((rule, i) => (
+              <Reveal as="li" key={i} className={`${s.row} md-grid`} threshold={0.3}>
+                <span className={`${s.num} anim-line`}>
+                  <TitlePill size="m">{String(i + 1).padStart(2, "0")}</TitlePill>
+                </span>
+                <p className={`${s.text} t-p3 anim-line`} style={{ transitionDelay: ".12s" }}>
+                  {rule}
+                </p>
+              </Reveal>
+            ))}
+          </ol>
+          <Reveal className={s.lastRule} aria-hidden />
+        </section>
+      </React.Fragment>
     </div>
   );
 };

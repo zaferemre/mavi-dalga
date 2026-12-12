@@ -1,13 +1,8 @@
 import React from "react";
 
+// Flat, sharp-cornered container (shed style: no radius, no shadow).
 export function Card({ children, className = "" }) {
-  return (
-    <div
-      className={`bg-white rounded-lg shadow-lg transition-transform duration-300 ${className}`}
-    >
-      {children}
-    </div>
-  );
+  return <div className={`bg-white ${className}`}>{children}</div>;
 }
 
 export function CardContent({ children, className = "" }) {

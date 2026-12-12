@@ -22,6 +22,8 @@ export const postType = defineType({
       name: "author",
       type: "reference",
       to: { type: "author" },
+      description:
+        "Yazıyı yazan kişiyi seçin (yoksa Author bölümünden ekleyin). Boş bırakılırsa ya da 'Mavi Dalga Dergi' seçilirse sitede açıklamadaki “… yazdı.” adı gösterilir.",
     }),
     defineField({
       name: "description",
@@ -45,6 +47,29 @@ export const postType = defineType({
       name: "categories",
       type: "array",
       of: [defineArrayMember({ type: "reference", to: { type: "category" } })],
+    }),
+    defineField({
+      name: "tags",
+      title: "Etiketler",
+      type: "array",
+      of: [defineArrayMember({ type: "string" })],
+      options: { layout: "tags" },
+      description: "MDBlog'daki etiket filtresinde görünür (ör. şiir, röportaj, nöroloji).",
+    }),
+    defineField({
+      name: "language",
+      title: "Dil",
+      type: "string",
+      options: {
+        list: [
+          { title: "Türkçe", value: "tr" },
+          { title: "English", value: "en" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
+      initialValue: "tr",
+      description: "Başlıklar büyük harfle yazılırken doğru harfler kullanılsın diye (i → İ / I).",
     }),
     defineField({
       name: "publishedAt",

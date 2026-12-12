@@ -45,7 +45,7 @@ export default function Content() {
           >
             <Image
               alt="MD Arşiv kapakları"
-              src="/arsivImg.png"
+              src="/arsivImg.jpg"
               width={912}
               height={512}
               className="w-[48rem] max-w-none rounded-xl bg-gray-900 ring-1 ring-gray-400/10 shadow-xl sm:w-[57rem]"

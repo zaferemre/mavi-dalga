@@ -1,0 +1,257 @@
+/* /destekol — modelled on shed.design /services */
+
+/* ---------- statement ---------- */
+.intro {
+  padding-top: 60px;
+  padding-bottom: 90px;
+}
+@media (min-width: 1024px) {
+  .intro {
+    padding-top: 14vw;
+    padding-bottom: 9vw;
+  }
+}
+.introCopy {
+  margin-top: 70px;
+  max-width: 371px;
+  text-wrap: pretty;
+}
+@media (min-width: 768px) {
+  .introCopy {
+    max-width: none;
+  }
+}
+@media (min-width: 1024px) {
+  .introCopy {
+    margin-top: 10.5625vw;
+    max-width: 88vw;
+  }
+}
+
+/* ---------- rights: three columns ---------- */
+.rightsHead {
+  padding-bottom: 36px;
+}
+@media (min-width: 1024px) {
+  .rightsHead {
+    padding-bottom: 4.5vw;
+  }
+}
+.cols {
+  display: flex;
+  flex-direction: column;
+  row-gap: 48px;
+  padding-bottom: 90px;
+}
+@media (min-width: 1024px) {
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 0;
+    padding-bottom: 10vw;
+  }
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+@media (min-width: 1024px) {
+  .col {
+    padding-right: 4vw;
+  }
+}
+.colCopy {
+  margin-top: 16px;
+  max-width: 330px;
+}
+@media (min-width: 1024px) {
+  .colCopy {
+    margin-top: 1.5vw;
+    max-width: 24vw;
+  }
+}
+.list {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  row-gap: 22px;
+}
+@media (min-width: 1024px) {
+  .list {
+    margin-top: 2.75vw;
+    row-gap: 1.75vw;
+  }
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  row-gap: 8px;
+}
+@media (min-width: 1024px) {
+  .item {
+    row-gap: 0.5vw;
+  }
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- CTA + sign-off ---------- */
+.cta {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 90px;
+  text-align: center;
+}
+@media (min-width: 1024px) {
+  .cta {
+    padding-bottom: 9vw;
+  }
+}
+.ctaTitle {
+  margin-top: 28px;
+  max-width: 340px;
+  text-wrap: balance;
+}
+@media (min-width: 1024px) {
+  .ctaTitle {
+    margin-top: 2.5vw;
+    max-width: 52vw;
+  }
+}
+.ctaBtn {
+  margin-top: 26px;
+}
+@media (min-width: 1024px) {
+  .ctaBtn {
+    margin-top: 2.25vw;
+  }
+}
+.signoff {
+  margin-top: 60px;
+}
+@media (min-width: 1024px) {
+  .signoff {
+    margin-top: 6vw;
+  }
+}
+
+/* ---------- accounts modal ---------- */
+.mTitle {
+  padding-right: 52px;
+  text-wrap: pretty;
+}
+@media (min-width: 1024px) {
+  .mTitle {
+    padding-right: 3.5625vw;
+  }
+}
+.mCopy {
+  max-width: 333px;
+  padding-top: 14px;
+}
+@media (min-width: 1024px) {
+  .mCopy {
+    max-width: 33vw;
+    padding-top: 1.25vw;
+  }
+}
+.accounts {
+  display: flex;
+  flex-direction: column;
+  row-gap: 36px;
+  margin-top: 30px;
+}
+@media (min-width: 1024px) {
+  .accounts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0;
+    margin-top: 2.25vw;
+  }
+  .accounts > :last-child {
+    padding-left: 0.875vw;
+  }
+  .accounts > :first-child {
+    padding-right: 0.875vw;
+  }
+}
+.account {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.account > :first-child {
+  align-self: flex-start;
+  margin-bottom: 14px;
+}
+@media (min-width: 1024px) {
+  .account > :first-child {
+    margin-bottom: 1vw;
+  }
+}
+.field {
+  align-items: flex-start;
+  border-top: 1px solid currentColor;
+  color: inherit;
+  display: flex;
+  justify-content: space-between;
+  column-gap: 12px;
+  padding: 10px 0 14px;
+}
+@media (min-width: 1024px) {
+  .field {
+    column-gap: 0.75vw;
+    padding: 0.625vw 0 0.875vw;
+  }
+}
+a.field {
+  transition: color 0.6s var(--ease-out);
+}
+@media (hover: hover) {
+  a.field:hover {
+    color: var(--sky);
+  }
+}
+.fieldBody {
+  min-width: 0;
+}
+.fieldValue {
+  font-weight: 600;
+  margin-top: 2px;
+}
+.helper {
+  font-family: var(--font-serif), "Newsreader", serif;
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.25;
+  margin-top: 6px;
+}
+@media (min-width: 1024px) {
+  .helper {
+    font-size: 1vw;
+    margin-top: 0.375vw;
+  }
+}
+.notes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.notes li + li {
+  margin-top: 4px;
+}
+.mFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 30px;
+}
+@media (min-width: 1024px) {
+  .mFooter {
+    margin-top: 2vw;
+  }
+}
