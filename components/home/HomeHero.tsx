@@ -17,7 +17,7 @@ export const HERO_IMAGES: HeroImage[] = [
   { src: "/orangeLady.jpg", alt: "Flaming June tablosu" },
   { src: "/ebruMain.jpg", alt: "Mavi ebru deseni" },
   { src: "/dalgaMain.jpg", alt: "Açık denizde dalgalar" },
-  { src: "/orangeEbru.avif", alt: "Turuncu ebru deseni" },
+  { src: "/orangeEbru.jpg", alt: "Turuncu ebru deseni" },
   { src: "/trousers-underwear-nostalgia-past-54611.jpeg", alt: "Gökyüzünde çamaşır ipi" },
 ];
 
@@ -40,7 +40,25 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
   const [visible, setVisible] = useState(false);
   const [timerKey, setTimerKey] = useState(0);
 
-  const next = (cur + 1) % images.length;
+  // photos that failed to load are skipped so a broken-image box never shows
+  const [broken, setBroken] = useState<number[]>([]);
+  const brokenRef = useRef<Set<number>>(new Set());
+  const nextFrom = useCallback(
+    (from: number) => {
+      for (let k = 1; k <= images.length; k++) {
+        const i = (from + k) % images.length;
+        if (!brokenRef.current.has(i)) return i;
+      }
+      return from;
+    },
+    [images.length]
+  );
+  const markBroken = useCallback((i: number) => {
+    if (brokenRef.current.has(i)) return;
+    brokenRef.current.add(i);
+    setBroken(Array.from(brokenRef.current));
+  }, []);
+  const next = nextFrom(cur);
 
   /* ---------- fit the giant title to the viewport width (desktop) ---------- */
   const fit = useCallback(() => {
@@ -179,9 +197,14 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
   /* ---------- autoplay ---------- */
   useEffect(() => {
     if (!visible) return;
-    const t = window.setTimeout(() => goTo((curRef.current + 1) % images.length), AUTOPLAY_MS);
+    const t = window.setTimeout(() => goTo(nextFrom(curRef.current)), AUTOPLAY_MS);
     return () => window.clearTimeout(t);
-  }, [visible, timerKey, goTo, images.length]);
+  }, [visible, timerKey, goTo, nextFrom]);
+
+  // if the photo on screen failed, move on straight away
+  useEffect(() => {
+    if (visible && broken.includes(curRef.current)) goTo(nextFrom(curRef.current), { duration: 0.6 });
+  }, [broken, visible, goTo, nextFrom]);
 
   /* ---------- parallax ----------
      Prefer CSS scroll-driven animation (runs on the compositor, perfectly in
@@ -236,7 +259,18 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.src} alt={i === cur ? img.alt : ""} loading="eager" decoding="async" />
+                <img
+                  src={img.src}
+                  alt={i === cur ? img.alt : ""}
+                  loading="eager"
+                  decoding="async"
+                  onError={() => markBroken(i)}
+                  // errors that happen before hydration never reach onError: check on mount too
+                  ref={(el) => {
+                    if (el && el.complete && el.naturalWidth === 0 && el.getAttribute("src")) markBroken(i);
+                  }}
+                  style={broken.includes(i) ? { visibility: "hidden" } : undefined}
+                />
               </div>
             </div>
           ))}
@@ -270,7 +304,15 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
         data-cursor-small
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={images[next].src} src={images[next].src} alt="" />
+        <img
+          key={images[next].src}
+          src={images[next].src}
+          alt=""
+          onError={() => markBroken(next)}
+          ref={(el) => {
+            if (el && el.complete && el.naturalWidth === 0 && el.getAttribute("src")) markBroken(next);
+          }}
+        />
         <svg className="hh__timer" viewBox="0 0 140 86" preserveAspectRatio="none" aria-hidden>
           <rect
             key={timerKey}
