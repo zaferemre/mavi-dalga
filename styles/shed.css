@@ -430,11 +430,22 @@ html.lenis body {
 .split .is-down {
   transform: translateY(-105%);
 }
+/* travel far enough that accents (Ü dots, İ dot, Ç cedilla) stay hidden too */
 .split__char.is-up {
-  transform: translateY(120%);
+  transform: translateY(150%);
 }
 .split__char.is-down {
-  transform: translateY(-120%);
+  transform: translateY(-150%);
+}
+.hh__title .split__char.is-up {
+  transform: translateY(185%);
+}
+.hh__title .split__char.is-down {
+  transform: translateY(-185%);
+}
+.hh__title .split.is-visible .split__char,
+.is-visible .hh__title .split .split__char {
+  transform: translateY(0);
 }
 .is-visible .split .is-up,
 .is-visible .split .is-down,

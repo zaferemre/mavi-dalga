@@ -6,7 +6,8 @@ import { BODY_PREVIEW_BY_SLUG } from "../../sanity/lib/queries";
 import DiscoveryBar from "./DiscoveryBar";
 import PostCard from "./PostCard";
 import PreviewModal from "./PreviewModal";
-import ShareModal from "./ShareModal";
+import ShareStudio, { type ShareTarget } from "../share/ShareStudio";
+import { writerNames, writersFor } from "../shed/format";
 import Reveal from "../shed/Reveal";
 import { Btn, TitlePill } from "../shed/ui";
 import { upTR } from "../shed/nav";
@@ -126,9 +127,7 @@ export default function MDBlogView({
 
   // share
   const [shareOpen, setShareOpen] = useState(false);
-  const [sharePost, setSharePost] = useState<Post | null>(null);
-  const [shareImg, setShareImg] = useState<string | null>(null);
-  const [shareUrl, setShareUrl] = useState<string>("");
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   // when share is opened from the preview, return to it on close
   const returnToPreview = useRef(false);
 
@@ -295,14 +294,17 @@ export default function MDBlogView({
   // share helpers
   const openShare = (post?: Post | null) => {
     const p = post ?? selected;
-    if (!p) return;
-    const slug = p.slug?.current ?? "";
-    const url =
-      (typeof window !== "undefined" ? window.location.origin : "") +
-      `/mdblog/${slug}`;
-    setSharePost(p);
-    setShareImg(p.mainImage?.asset?.url ?? "/logoBig.webp");
-    setShareUrl(url);
+    if (!p?.slug?.current) return;
+    setShareTarget({
+      title: p.title || "Başlıksız Yazı",
+      slug: p.slug.current,
+      description: p.description,
+      image: p.mainImage?.asset?.url || null,
+      categories: (p.categories || []).map((c) => c?.title).filter(Boolean) as string[],
+      publishedAt: p.publishedAt,
+      language: p.language,
+      writers: writersFor(p).length ? writerNames(writersFor(p)) : "",
+    });
     // one shed modal at a time: the preview leaves upwards, share slides in
     returnToPreview.current = open;
     if (open) setOpen(false);
@@ -310,7 +312,7 @@ export default function MDBlogView({
   };
 
   const closeShare = () => {
-    // keep sharePost so the modal can animate out
+    // keep shareTarget so the modal can animate out
     setShareOpen(false);
     if (returnToPreview.current && selected) setOpen(true);
     returnToPreview.current = false;
@@ -421,16 +423,8 @@ export default function MDBlogView({
         onShare={() => openShare(selected)}
       />
 
-      {/* share */}
-      {sharePost && (
-        <ShareModal
-          open={shareOpen}
-          post={sharePost}
-          imgUrl={shareImg || "/logoBig.webp"}
-          permalink={shareUrl}
-          onClose={closeShare}
-        />
-      )}
+      {/* share studio */}
+      <ShareStudio open={shareOpen} target={shareTarget} onClose={closeShare} />
     </div>
   );
 }

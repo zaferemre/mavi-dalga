@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { PortableText, PortableTextBlockComponent } from "@portabletext/react";
+import { PortableText, PortableTextBlockComponent, toPlainText } from "@portabletext/react";
 import imageUrlBuilder from "@sanity/image-url";
 import { client } from "../../sanity/lib/client";
 import BaseHero from "../shed/BaseHero";
@@ -12,6 +12,7 @@ import { upTR } from "../shed/nav";
 import ListItem from "../shed/ListItem";
 import { detectLang, GENERIC_AUTHORS, upTitle, writerNames, type Writer } from "../shed/format";
 import { formatDateTR } from "./PostCard";
+import ShareStudio, { type ShareTarget } from "../share/ShareStudio";
 import s from "./MDBlog.module.css";
 
 const builder = imageUrlBuilder(client);
@@ -143,6 +144,26 @@ export default function Post({
   related?: RelatedPost[];
   relatedKind?: "writer" | "category" | string;
 }) {
+  const [shareOpen, setShareOpen] = useState(false);
+  // stable share data per article (the studio keys its effects on it)
+  const shareTarget = React.useMemo<ShareTarget | null>(() => {
+    if (!post?.slug?.current) return null;
+    let bodyText = "";
+    try {
+      bodyText = toPlainText(post.body || []);
+    } catch {}
+    return {
+      title: post.title || "Başlıksız Yazı",
+      slug: post.slug.current,
+      description: post.description,
+      image: post.mainImage?.asset ? urlFor(post.mainImage).url() : null,
+      categories: (post.categories || []).filter(Boolean),
+      publishedAt: post.publishedAt,
+      language: post.language,
+      writers: writers.length ? writerNames(writers) : "",
+      bodyText,
+    };
+  }, [post, writers]);
   if (!post) {
     return (
       <p className="t-p3 md-gutters" style={{ textAlign: "center", padding: "20vh 0" }}>
@@ -187,6 +208,11 @@ export default function Post({
             <TitlePill size="m">
               <time dateTime={post.publishedAt}>{upTR(date)}</time>
             </TitlePill>
+          ) : null}
+          {shareTarget ? (
+            <Btn small filled onClick={() => setShareOpen(true)}>
+              Paylaş ↗
+            </Btn>
           ) : null}
         </div>
       </BaseHero>
@@ -248,7 +274,14 @@ export default function Post({
 
           <div className={s.end}>
             <span className="t-pill-m">{upTitle(authorName)}{date ? ` — ${upTR(date)}` : ""}</span>
-            <Btn small href="/mdblog">Tüm Yazılar</Btn>
+            <span style={{ display: "inline-flex", gap: 8 }}>
+              {shareTarget ? (
+                <Btn small filled onClick={() => setShareOpen(true)}>
+                  Paylaş ↗
+                </Btn>
+              ) : null}
+              <Btn small href="/mdblog">Tüm Yazılar</Btn>
+            </span>
           </div>
         </div>
       </div>
@@ -280,6 +313,7 @@ export default function Post({
           </div>
         </Reveal>
       ) : null}
+      <ShareStudio open={shareOpen} target={shareTarget} onClose={() => setShareOpen(false)} />
     </article>
   );
 }
