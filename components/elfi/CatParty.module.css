@@ -692,3 +692,44 @@
     animation: none !important;
   }
 }
+
+/* ---------- icons (react-icons / Phosphor) ---------- */
+.dock button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dock button svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.toastIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.inlineIcon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  margin-right: 0.35em;
+}
+.tickerTrack i {
+  display: inline-flex;
+  align-items: center;
+}
+.tickerTrack i svg {
+  width: 0.8em;
+  height: 0.8em;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+}

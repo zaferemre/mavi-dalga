@@ -2,6 +2,7 @@ import React from "react";
 import Layout from "../../components/shed/Layout";
 import BaseHero from "../../components/shed/BaseHero";
 import MDBlogView from "../../components/mdblog/MDBlogView";
+import blogStyles from "../../components/mdblog/MDBlog.module.css";
 import { client } from "../../sanity/lib/client";
 
 type Post = {
@@ -68,6 +69,7 @@ export default function MDBlogPage({ posts, total }: { posts: Post[]; total: num
       footerLink={{ label: "Katkı Yap", href: "/katkiyap", image: "/orangeLady.jpg" }}
     >
       <BaseHero
+        className={blogStyles.blogHero}
         title="MDBLOG"
         subtitle="Her hafta yeni yazılarla arayı soğutmuyoruz."
       />

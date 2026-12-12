@@ -2,6 +2,24 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import {
+  PiArrowLeftBold,
+  PiBroomBold,
+  PiCatBold,
+  PiConfettiBold,
+  PiCrosshairBold,
+  PiCursorClickBold,
+  PiFishSimpleFill,
+  PiHeartFill,
+  PiMoonStarsBold,
+  PiPawPrintFill,
+  PiPlanetBold,
+  PiSparkleBold,
+  PiSpeakerHighBold,
+  PiSpeakerSlashBold,
+  PiTelevisionSimpleBold,
+} from "react-icons/pi";
+import type { IconType } from "react-icons";
 import { horn, meow, pop, startPurr } from "./catAudio";
 import s from "./CatParty.module.css";
 
@@ -76,6 +94,10 @@ export default function CatParty() {
   const heads = useRef<Head[]>([]);
   const particles = useRef<Particle[]>([]);
   const face = useRef<HTMLImageElement | null>(null);
+  // fish + heart sprites rendered from the Phosphor icons (no emoji glyphs)
+  const fishSrc = useRef<HTMLSpanElement>(null);
+  const heartSrc = useRef<HTMLSpanElement>(null);
+  const sprites = useRef<{ fish: HTMLImageElement | null; heart: HTMLImageElement | null }>({ fish: null, heart: null });
   const pointer = useRef({ x: -999, y: -999, inside: false, lastPawX: 0, lastPawY: 0 });
   const nextId = useRef(1);
   const statsRef = useRef<Stats>({ heads: 0, meows: 0, walls: 0, corners: 0, purrMax: 0, fps: 60 });
@@ -87,7 +109,7 @@ export default function CatParty() {
   const [disco, setDisco] = useState(false);
   const [sound, setSound] = useState(false);
   const [fakirMode, setFakirMode] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; Icon?: IconType } | null>(null);
   const [purr, setPurr] = useState(0);
   const purrRef = useRef(0);
   const purrAudio = useRef<ReturnType<typeof startPurr>>(null);
@@ -102,8 +124,13 @@ export default function CatParty() {
     opts.current.sound = sound;
   }, [gravity, laser, disco, sound]);
 
-  const say = useCallback((t: string) => {
-    setToast(t);
+  // important announcements hold the toast for a moment so chatter can't overwrite them
+  const toastHold = useRef(0);
+  const say = useCallback((t: string, Icon?: IconType, hold = 0) => {
+    const now = Date.now();
+    if (now < toastHold.current && !hold) return;
+    if (hold) toastHold.current = now + hold;
+    setToast({ text: t, Icon });
     window.clearTimeout((say as any)._t);
     (say as any)._t = window.setTimeout(() => setToast(null), 2600);
   }, []);
@@ -143,7 +170,7 @@ export default function CatParty() {
       const list = heads.current;
       if (list.length >= MAX_HEADS) {
         list.shift();
-        say("Fakir limiti aşıldı. En eski Fakir uyumaya gitti.");
+        say("Fakir limiti aşıldı. En eski Fakir uyumaya gitti.", PiMoonStarsBold);
       }
       const r = headRadius() * (0.75 + Math.random() * 0.5) * (opts.current.fakirMode ? 1.7 : 1);
       list.push({
@@ -169,6 +196,23 @@ export default function CatParty() {
     },
     [say]
   );
+
+  useEffect(() => {
+    const toImg = (holder: HTMLSpanElement | null, color: string) => {
+      const svg = holder?.querySelector("svg");
+      if (!svg) return null;
+      const clone = svg.cloneNode(true) as SVGSVGElement;
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", "96");
+      clone.setAttribute("height", "96");
+      clone.setAttribute("color", color);
+      clone.setAttribute("style", `color:${color}`);
+      const img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+      return img;
+    };
+    sprites.current = { fish: toImg(fishSrc.current, "#6ccaff"), heart: toImg(heartSrc.current, "#ff5fa2") };
+  }, []);
 
   /* ---------- canvas engine ---------- */
   useEffect(() => {
@@ -350,7 +394,7 @@ export default function CatParty() {
             if (t - lastCornerToast > 4000) {
               lastCornerToast = t;
               if (o.sound) horn();
-              say("KÖŞE VURUŞU! 📺 Fakir DVD logosu oldu.");
+              say("KÖŞE VURUŞU! Fakir DVD logosu oldu.", PiTelevisionSimpleBold);
             }
           }
           hd.lastWall = t;
@@ -479,10 +523,8 @@ export default function CatParty() {
           c.globalAlpha = Math.min(1, alpha * 1.5);
           c.translate(p.x, p.y);
           c.rotate(p.rot);
-          c.font = `${p.size}px serif`;
-          c.textAlign = "center";
-          c.textBaseline = "middle";
-          c.fillText(p.kind === "fish" ? "🐟" : "💗", 0, 0);
+          const sp = p.kind === "fish" ? sprites.current.fish : sprites.current.heart;
+          if (sp && sp.complete) c.drawImage(sp, -p.size / 2, -p.size / 2, p.size, p.size);
           c.restore();
         } else {
           c.save();
@@ -599,7 +641,7 @@ export default function CatParty() {
       horn();
       meow(0.7);
     }
-    say("🐟 FAKİR MODU AÇILDI 🐟 (10 saniye boyunca her şey Fakir)");
+    say("FAKİR MODU AÇILDI (10 saniye boyunca her şey Fakir)", PiFishSimpleFill, 3000);
     window.setTimeout(() => heads.current.forEach((hd) => (hd.r = Math.min(hd.r / 1.6, 90))), 10000);
   }, [burst, say]);
 
@@ -680,7 +722,7 @@ export default function CatParty() {
       maxedRef.current = true;
       burst(e.clientX, e.clientY, 140);
       if (opts.current.sound) horn();
-      say("MAKSİMUM MIRLAMA 🎉 Fakir bunu kimseye söylemeyecek.");
+      say("MAKSİMUM MIRLAMA! Fakir bunu kimseye söylemeyecek.", PiConfettiBold, 3000);
     }
   };
 
@@ -707,13 +749,13 @@ export default function CatParty() {
   /* ---------- controls ---------- */
   const doMeow = () => {
     spawn(window.innerWidth * (0.2 + Math.random() * 0.6), window.innerHeight * 0.25);
-    if (!opts.current.sound) say("Ses kapalı. Fakir sessizce miyavladı. 🔇");
+    if (!opts.current.sound) say("Ses kapalı. Fakir sessizce miyavladı.", PiSpeakerSlashBold);
   };
   const clearAll = () => {
     const n = heads.current.length;
     heads.current.forEach((hd) => burst(hd.x, hd.y, 10));
     heads.current = [];
-    say(n ? `${n} Fakir uyumaya gönderildi. 💤` : "Ortada Fakir yok. Şüpheli.");
+    say(n ? `${n} Fakir uyumaya gönderildi.` : "Ortada Fakir yok. Şüpheli.", PiMoonStarsBold);
   };
 
   return (
@@ -724,6 +766,12 @@ export default function CatParty() {
         <span />
       </div>
       <canvas ref={canvasRef} className={s.canvas} aria-hidden />
+      <span ref={fishSrc} hidden aria-hidden>
+        <PiFishSimpleFill />
+      </span>
+      <span ref={heartSrc} hidden aria-hidden>
+        <PiHeartFill />
+      </span>
 
       {/* ---------- hero ---------- */}
       <header className={s.top}>
@@ -759,7 +807,10 @@ export default function CatParty() {
           Mavi Dalga&apos;nın resmi olmayan, gayri ciddi ve son derece önemli kedi kutlaması. Onur konuğu: Fakir. Fakir
           gelmeyi kabul etmedi ama yine de buradayız.
         </p>
-        <p className={s.hint}>Ekrana tıkla → Fakir üret · Boşluk tuşu da olur · Bir de &quot;fakir&quot; yazmayı dene</p>
+        <p className={s.hint}>
+          <PiCursorClickBold aria-hidden className={s.inlineIcon} />
+          Ekrana tıkla, Fakir üret · Boşluk tuşu da olur · Bir de &quot;fakir&quot; yazmayı dene
+        </p>
       </section>
 
       {/* ---------- ticker ---------- */}
@@ -770,7 +821,9 @@ export default function CatParty() {
               {TICKER.map((t) => (
                 <React.Fragment key={t}>
                   <b>{t}</b>
-                  <i>🐾</i>
+                  <i>
+                    <PiPawPrintFill aria-hidden />
+                  </i>
                 </React.Fragment>
               ))}
             </span>
@@ -845,7 +898,7 @@ export default function CatParty() {
       {/* ---------- footer ---------- */}
       <footer className={s.footer}>
         <Link href="/" className={s.btn} data-no-spawn>
-          ← MAVİ DALGA&apos;YA DÖN
+          <PiArrowLeftBold aria-hidden className={s.inlineIcon} /> MAVİ DALGA&apos;YA DÖN
         </Link>
         <p className={s.small}>Bu sayfanın yapımında hiçbir kedi zarar görmedi. Fakir izin vermedi, biz yine de yaptık.</p>
       </footer>
@@ -853,27 +906,28 @@ export default function CatParty() {
       {/* ---------- control dock ---------- */}
       <nav className={s.dock} aria-label="Parti kontrolleri" data-no-spawn>
         <button type="button" onClick={doMeow}>
-          🐱 MİYAV
+          <PiCatBold aria-hidden /> MİYAV
         </button>
         <button type="button" aria-pressed={laser} onClick={() => setLaser((v) => !v)}>
-          🔴 LAZER
+          <PiCrosshairBold aria-hidden /> LAZER
         </button>
         <button type="button" aria-pressed={!gravity} onClick={() => setGravity((v) => !v)}>
-          🪐 {gravity ? "YERÇEKİMİ" : "UZAY"}
+          <PiPlanetBold aria-hidden /> {gravity ? "YERÇEKİMİ" : "UZAY"}
         </button>
         <button type="button" aria-pressed={disco} onClick={() => setDisco((v) => !v)}>
-          🪩 DİSKO
+          <PiSparkleBold aria-hidden /> DİSKO
         </button>
         <button type="button" aria-pressed={sound} onClick={() => setSound((v) => !v)}>
-          {sound ? "🔊 SES AÇIK" : "🔇 SES"}
+          {sound ? <PiSpeakerHighBold aria-hidden /> : <PiSpeakerSlashBold aria-hidden />} {sound ? "SES AÇIK" : "SES"}
         </button>
         <button type="button" onClick={clearAll}>
-          🧹 TEMİZLE
+          <PiBroomBold aria-hidden /> TEMİZLE
         </button>
       </nav>
 
       <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">
-        {toast}
+        {toast?.Icon ? <toast.Icon aria-hidden className={s.toastIcon} /> : null}
+        {toast?.text}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { PiExportBold } from "react-icons/pi";
 import React, { useState } from "react";
 import Link from "next/link";
 import { PortableText, PortableTextBlockComponent, toPlainText } from "@portabletext/react";
@@ -211,7 +212,7 @@ export default function Post({
           ) : null}
           {shareTarget ? (
             <Btn small filled onClick={() => setShareOpen(true)}>
-              Paylaş ↗
+              Paylaş <PiExportBold aria-hidden />
             </Btn>
           ) : null}
         </div>
@@ -277,7 +278,7 @@ export default function Post({
             <span style={{ display: "inline-flex", gap: 8 }}>
               {shareTarget ? (
                 <Btn small filled onClick={() => setShareOpen(true)}>
-                  Paylaş ↗
+                  Paylaş <PiExportBold aria-hidden />
                 </Btn>
               ) : null}
               <Btn small href="/mdblog">Tüm Yazılar</Btn>

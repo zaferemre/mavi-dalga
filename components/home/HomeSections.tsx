@@ -1,5 +1,6 @@
 "use client";
 
+import { PiArrowUpRightBold } from "react-icons/pi";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Reveal from "../shed/Reveal";
@@ -109,7 +110,7 @@ export function HomeServices() {
         <div className="home-services__wrapper">
           <div className="anim-line">
             <TitlePill fill="light" style={{ color: "var(--blue)" }}>
-              Neler yapıyoruz ↗
+              Neler yapıyoruz <PiArrowUpRightBold aria-hidden />
             </TitlePill>
           </div>
           <p className="home-services__copy t-p2-alt anim-line" style={{ transitionDelay: ".15s" }}>

@@ -3,6 +3,7 @@
 import React from "react";
 import { Btn } from "../shed/ui";
 import { upTR } from "../shed/nav";
+import { PiSortAscendingBold, PiSortDescendingBold } from "react-icons/pi";
 import s from "./MDBlog.module.css";
 
 export default function DiscoveryBar({
@@ -43,7 +44,7 @@ export default function DiscoveryBar({
       <div className={`md-grid ${s.bar}`} style={{ paddingLeft: 0, paddingRight: 0 }}>
         {/* Search */}
         <div className={`f-input ${s.barSearch}`}>
-          <label className="f-input__label" htmlFor="mdblog-search">
+          <label className={`f-input__label ${s.mHide}`} htmlFor="mdblog-search">
             Ara — başlık, yazar, içerik
           </label>
           <div className={s.searchWrap}>
@@ -51,7 +52,7 @@ export default function DiscoveryBar({
               id="mdblog-search"
               type="search"
               className="f-input__el"
-              placeholder="Yazılarda ara…"
+              placeholder="Yazılarda ara: başlık, yazar, içerik…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
@@ -81,8 +82,19 @@ export default function DiscoveryBar({
 
         {/* Categories */}
         <div className={s.barRow} role="group" aria-label="Kategoriler">
-          <span className="f-input__label">Kategoriler</span>
+          <span className={`f-input__label ${s.mHide}`}>Kategoriler</span>
           <div className={s.chips}>
+            {/* phones: sort lives in the same swipeable row as the categories */}
+            <Btn
+              small
+              className={s.sortChip}
+              onClick={() => setSort(sort === "new" ? "old" : "new")}
+              ariaLabel={`Sıralama: ${sort === "new" ? "en yeni" : "en eski"}. Değiştirmek için dokun.`}
+            >
+              {sort === "new" ? "En Yeni" : "En Eski"}
+              {sort === "new" ? <PiSortDescendingBold aria-hidden /> : <PiSortAscendingBold aria-hidden />}
+            </Btn>
+            <span className={s.chipSep} aria-hidden />
             {["Hepsi", ...categories].map((cat) => (
               <Btn
                 key={cat}

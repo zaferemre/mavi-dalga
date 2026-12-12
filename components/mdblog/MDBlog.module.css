@@ -559,3 +559,56 @@
   gap: 12px;
   min-height: 26px;
 }
+
+/* ---------- phones: get the posts into the first screen ---------- */
+.sortChip,
+.chipSep {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .blogHero {
+    margin-bottom: 22px;
+  }
+  .blogHero :global(.base-hero__title) {
+    margin-top: 22px;
+  }
+  .blogHero :global(.base-hero__subtitle) {
+    margin-top: 8px;
+  }
+  .bar {
+    padding-top: 12px;
+    padding-bottom: 10px;
+    row-gap: 10px;
+  }
+  .barSort {
+    display: none;
+  }
+  .sortChip {
+    display: inline-flex;
+    flex: none;
+  }
+  .chipSep {
+    display: block;
+    flex: none;
+    width: 1px;
+    align-self: stretch;
+    margin: 3px 2px;
+    background: currentColor;
+    opacity: 0.3;
+  }
+  /* visually hidden on phones, still read by screen readers */
+  .mHide {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .barResult {
+    min-height: 18px;
+  }
+  .list {
+    margin-top: 22px;
+  }
+}

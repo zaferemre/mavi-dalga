@@ -73,7 +73,7 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
       if (!layer || !fig || busy.current) return;
       busy.current = true;
       z.current += 1;
-      gsap.set(layer, { zIndex: z.current, clipPath: "inset(100% 0% 0% 0%)" });
+      gsap.set(layer, { zIndex: z.current, clipPath: "inset(100% 0% 0% 0%)", visibility: "visible" });
       gsap.set(fig, { scale: 1.18, yPercent: 6 });
       const d = opts.duration ?? 1.2;
       const tl = gsap.timeline({
@@ -81,7 +81,7 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
           busy.current = false;
           // hide the others below so they can be re-used
           layers.current.forEach((l, i) => {
-            if (l && i !== idx) gsap.set(l, { clipPath: "inset(100% 0% 0% 0%)" });
+            if (l && i !== idx) gsap.set(l, { clipPath: "inset(100% 0% 0% 0%)", visibility: "hidden" });
           });
         },
       });
@@ -108,7 +108,7 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
     if (!first) return;
 
     if (played || reduce) {
-      gsap.set(first, { zIndex: z.current, clipPath: "inset(0% 0% 0% 0%)" });
+      gsap.set(first, { zIndex: z.current, clipPath: "inset(0% 0% 0% 0%)", visibility: "visible" });
       (window as any).__mdIntroDone = true;
       const t = window.setTimeout(() => setVisible(true), 120);
       return () => window.clearTimeout(t);
@@ -133,7 +133,7 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
     order.forEach((idx, k) => {
       const l = layers.current[idx];
       if (!l) return;
-      tl.set(l, { zIndex: ++z.current, clipPath: "inset(100% 0% 0% 0%)" }, k * 0.36);
+      tl.set(l, { zIndex: ++z.current, clipPath: "inset(100% 0% 0% 0%)", visibility: "visible" }, k * 0.36);
       tl.to(l, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.34, ease: "power3.out" }, k * 0.36);
     });
     const expandAt = order.length * 0.36 + 0.25;
@@ -148,7 +148,7 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
       () => {
         gsap.set(a, { clearProps: "clipPath" });
         layers.current.forEach((l, i) => {
-          if (l && i !== 0) gsap.set(l, { clipPath: "inset(100% 0% 0% 0%)" });
+          if (l && i !== 0) gsap.set(l, { clipPath: "inset(100% 0% 0% 0%)", visibility: "hidden" });
         });
         try {
           sessionStorage.setItem(INTRO_KEY, "1");
@@ -183,10 +183,21 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
     return () => window.clearTimeout(t);
   }, [visible, timerKey, goTo, images.length]);
 
-  /* ---------- parallax ---------- */
+  /* ---------- parallax ----------
+     Prefer CSS scroll-driven animation (runs on the compositor, perfectly in
+     step with touch scrolling). Fall back to a scroll listener only on
+     devices with a mouse; on phones without support we skip it, because a
+     main-thread parallax visibly trails the finger. */
+  const [sdParallax, setSdParallax] = useState(false);
   useEffect(() => {
     const p = parallax.current;
     if (!p) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (typeof CSS !== "undefined" && CSS.supports?.("animation-timeline: scroll()")) {
+      setSdParallax(true);
+      return;
+    }
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     let raf = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
@@ -203,7 +214,11 @@ export default function HomeHero({ images = HERO_IMAGES }: { images?: HeroImage[
   }, []);
 
   return (
-    <section ref={root} className={`hh ${visible ? "hh--visible" : ""}`} aria-label="Mavi Dalga">
+    <section
+      ref={root}
+      className={`hh ${visible ? "hh--visible" : ""} ${sdParallax ? "hh--sd" : ""}`}
+      aria-label="Mavi Dalga"
+    >
       <div className="hh__assets" ref={assets}>
         <div className="hh__parallax" ref={parallax}>
           {images.map((img, i) => (
